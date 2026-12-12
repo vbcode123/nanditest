@@ -1,0 +1,757 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Nandi Live Desk Portal{% endblock %}</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --desk-navy: #0f172a;
+            --desk-sidebar: #06181b;
+            --desk-hover: #0e2e34;
+            --desk-active: #0e2e34;
+            --desk-emerald: #059669;
+            --desk-emerald-hover: #047857;
+            --desk-emerald-light: #d1fae5;
+            --news-red: #dc2626;
+            --bg-light: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --text-light: #94a3b8;
+            --border-color: #e2e8f0;
+            --border-light: #f1f5f9;
+            --sidebar-width: 260px;
+            --header-height: 64px;
+            --success-color: #16a34a;
+            --success-light: #dcfce7;
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            font-size: 14px;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .app-container {
+            display: flex;
+            width: 100%;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--desk-sidebar);
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 50;
+            transition: transform 0.25s ease-in-out;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .sidebar-brand {
+            height: var(--header-height);
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            gap: 10px;
+            text-decoration: none;
+        }
+
+        .sidebar-logo-img {
+            height: 38px;
+            max-width: 150px;
+            width: auto;
+            object-fit: contain;
+            filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.4));
+            transition: transform 0.2s ease;
+        }
+
+        .sidebar-logo-img:hover {
+            transform: scale(1.03);
+        }
+
+        .brand-logo-badge {
+            background-color: var(--desk-emerald);
+            color: #ffffff;
+            width: 32px;
+            height: 32px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 18px;
+            box-shadow: 0 2px 6px rgba(5, 150, 105, 0.4);
+        }
+
+        .brand-text {
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+
+        .brand-text span {
+            color: var(--desk-emerald);
+        }
+
+        .desk-pill {
+            margin-left: auto;
+            background-color: rgba(5, 150, 105, 0.2);
+            color: #6ee7b7;
+            border: 1px solid rgba(5, 150, 105, 0.35);
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 4px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .desk-mini-profile {
+            padding: 18px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .desk-avatar-fallback {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background-color: var(--desk-emerald);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 16px;
+            border: 2px solid #6ee7b7;
+        }
+
+        .desk-meta-name {
+            font-weight: 700;
+            color: #ffffff;
+            font-size: 13px;
+            max-width: 140px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .desk-meta-role {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+
+        .sidebar-nav {
+            padding: 16px 14px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: var(--radius-md);
+            color: var(--text-light);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 14px;
+            transition: all 0.15s ease;
+            position: relative;
+        }
+
+        .nav-item:hover {
+            background-color: var(--desk-hover);
+            color: #ffffff;
+        }
+
+        .nav-item.active {
+            background-color: var(--desk-active);
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .nav-item.active::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 6px;
+            bottom: 6px;
+            width: 4px;
+            background-color: var(--desk-emerald);
+            border-radius: 0 4px 4px 0;
+        }
+
+        .nav-item svg {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+
+        /* Nav Dropdown / Submenu Styles */
+        .nav-dropdown {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .nav-dropdown-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            cursor: pointer;
+            border: none;
+            background: none;
+            text-align: left;
+        }
+
+        .nav-dropdown-toggle .dropdown-arrow {
+            width: 14px;
+            height: 14px;
+            transition: transform 0.2s ease;
+            opacity: 0.7;
+        }
+
+        .nav-dropdown.open .dropdown-arrow {
+            transform: rotate(180deg);
+            opacity: 1;
+        }
+
+        .nav-submenu {
+            display: none;
+            flex-direction: column;
+            gap: 2px;
+            padding-left: 28px;
+            margin-top: 2px;
+            position: relative;
+        }
+
+        .nav-submenu::before {
+            content: "";
+            position: absolute;
+            left: 20px;
+            top: 4px;
+            bottom: 4px;
+            width: 2px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 1px;
+        }
+
+        .nav-dropdown.open .nav-submenu {
+            display: flex;
+        }
+
+        .sub-nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            border-radius: var(--radius-sm);
+            color: var(--text-light);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.15s ease;
+        }
+
+        .sub-nav-item:hover {
+            background-color: var(--desk-hover);
+            color: #ffffff;
+        }
+
+        .sub-nav-item.active {
+            color: var(--desk-emerald);
+            background-color: rgba(16, 185, 129, 0.15);
+            font-weight: 600;
+        }
+
+        .sub-nav-item svg {
+            width: 14px;
+            height: 14px;
+            flex-shrink: 0;
+            opacity: 0.8;
+        }
+
+        .sidebar-footer {
+            padding: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* Main Workspace */
+        .main-wrapper {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            min-width: 0;
+        }
+
+        /* Top Header */
+        .top-header {
+            height: var(--header-height);
+            background-color: #ffffff;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 28px;
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .mobile-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--text-main);
+            cursor: pointer;
+            padding: 6px;
+            border-radius: var(--radius-sm);
+        }
+
+        .header-page-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--desk-navy);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .header-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 9999px;
+            background-color: var(--desk-emerald-light);
+            color: #047857;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid #a7f3d0;
+        }
+
+        .page-content {
+            padding: 28px;
+            flex: 1;
+        }
+
+        /* Generic Cards & Components */
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--desk-navy);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 8px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: var(--radius-md);
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            transition: all 0.15s ease;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background-color: var(--desk-emerald);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--desk-emerald-hover);
+        }
+
+        .btn-secondary {
+            background-color: #f1f5f9;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background-color: #e2e8f0;
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 8px;
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-active {
+            background-color: var(--success-light);
+            color: var(--success-color);
+        }
+
+        /* Overlay */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 45;
+        }
+
+        @media (max-width: 900px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .sidebar-overlay.open {
+                display: block;
+            }
+
+            .main-wrapper {
+                margin-left: 0;
+            }
+
+            .mobile-toggle {
+                display: block;
+            }
+
+            .page-content {
+                padding: 18px;
+            }
+
+            .top-header {
+                padding: 0 18px;
+            }
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar">
+            <a href="{% url 'desk_dashboard' %}" class="sidebar-brand">
+                <img src="{% static 'images/nandi.png' %}" alt="Nandi Live Logo" class="sidebar-logo-img">
+                <div class="desk-pill">DESK</div>
+            </a>
+
+            <!-- Desk Mini Profile -->
+            <div class="desk-mini-profile">
+                <div class="desk-avatar-fallback">
+                    {{ desk.name|slice:":1"|upper }}
+                </div>
+                <div>
+                    <div class="desk-meta-name" title="{{ desk.name }}">{{ desk.name }}</div>
+                    <div class="desk-meta-role">Desk Staff &bull; {{ desk.phone_number }}</div>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="{% url 'desk_dashboard' %}"
+                    class="nav-item {% if active_page == 'desk_dashboard' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <rect x="3" y="3" width="7" height="9"></rect>
+                        <rect x="14" y="3" width="7" height="5"></rect>
+                        <rect x="14" y="12" width="7" height="9"></rect>
+                        <rect x="3" y="16" width="7" height="5"></rect>
+                    </svg>
+                    Dashboard
+                </a>
+
+                <a href="{% url 'desk_my_word' %}"
+                    class="nav-item {% if active_page == 'desk_my_word' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                    <span>My Work</span>
+                    {% if my_word_count %}
+                    <span
+                        style="margin-left: auto; background-color: var(--desk-emerald); color: #ffffff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 9999px; box-shadow: 0 1px 4px rgba(5,150,105,0.4);">{{ my_word_count }}</span>
+                    {% endif %}
+                </a>
+
+                <a href="{% url 'desk_my_work_list' %}"
+                    class="nav-item {% if active_page == 'desk_my_work_list' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <line x1="8" y1="6" x2="21" y2="6"></line>
+                        <line x1="8" y1="12" x2="21" y2="12"></line>
+                        <line x1="8" y1="18" x2="21" y2="18"></line>
+                        <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                        <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                        <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                    </svg>
+                    <span>My Work List</span>
+                    {% if sent_work_count %}
+                    <span
+                        style="margin-left: auto; background-color: #2563eb; color: #ffffff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 9999px; box-shadow: 0 1px 4px rgba(37,99,235,0.4);">{{ sent_work_count }}</span>
+                    {% endif %}
+                </a>
+
+                <a href="{% url 'desk_profile' %}"
+                    class="nav-item {% if active_page == 'desk_profile' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    My Profile
+                </a>
+
+                <a href="{% url 'desk_teleprompter' %}"
+                    class="nav-item {% if active_page == 'desk_teleprompter' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                        <line x1="8" y1="21" x2="16" y2="21"></line>
+                        <line x1="12" y1="17" x2="12" y2="21"></line>
+                        <line x1="6" y1="8" x2="18" y2="8"></line>
+                        <line x1="6" y1="12" x2="14" y2="12"></line>
+                    </svg>
+                    <span>Teleprompter</span>
+                </a>
+
+                <a href="{% url 'desk_chat_visual_editor' %}"
+                    class="nav-item {% if active_page == 'desk_chat_visual_editor' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    <span>Chat with Visual Editor</span>
+                    {% if desk_unread_chat_count %}
+                    <span
+                        style="margin-left: auto; background-color: #ef4444; color: #ffffff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 9999px; box-shadow: 0 1px 4px rgba(239,68,68,0.4);">{{ desk_unread_chat_count }}</span>
+                    {% endif %}
+                </a>
+
+                <a href="{% url 'desk_chat_copy_editor' %}"
+                    class="nav-item {% if active_page == 'desk_chat_copy_editor' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    <span>Chat with Copy Editor</span>
+                    {% if desk_unread_copy_chat_count %}
+                    <span
+                        style="margin-left: auto; background-color: #ef4444; color: #ffffff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 9999px; box-shadow: 0 1px 4px rgba(239,68,68,0.4);">{{ desk_unread_copy_chat_count }}</span>
+                    {% endif %}
+                </a>
+
+                <a href="{% url 'desk_chat_voice_over' %}"
+                    class="nav-item {% if active_page == 'desk_chat_voice_over' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                        <line x1="12" y1="19" x2="12" y2="23"></line>
+                        <line x1="8" y1="23" x2="16" y2="23"></line>
+                    </svg>
+                    <span>Chat with Voice Over</span>
+                    {% if desk_unread_vo_chat_count %}
+                    <span
+                        style="margin-left: auto; background-color: #ef4444; color: #ffffff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 9999px; box-shadow: 0 1px 4px rgba(239,68,68,0.4);">{{ desk_unread_vo_chat_count }}</span>
+                    {% endif %}
+                </a>
+
+                <a href="{% url 'desk_chat_social_media' %}"
+                    class="nav-item {% if active_page == 'desk_chat_social_media' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="2" y1="12" x2="22" y2="12"></line>
+                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                    </svg>
+                    <span>Chat with Social Media</span>
+                    {% if desk_unread_social_chat_count %}
+                    <span
+                        style="margin-left: auto; background-color: #ef4444; color: #ffffff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 9999px; box-shadow: 0 1px 4px rgba(239,68,68,0.4);">{{ desk_unread_social_chat_count }}</span>
+                    {% endif %}
+                </a>
+
+                <a href="{% url 'desk_chat_reporter' %}"
+                    class="nav-item {% if active_page == 'desk_chat_reporter' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                    <span>Chat with Reporter</span>
+                    {% if desk_unread_reporter_chat_count %}
+                    <span
+                        style="margin-left: auto; background-color: #ef4444; color: #ffffff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 9999px; box-shadow: 0 1px 4px rgba(239,68,68,0.4);">{{ desk_unread_reporter_chat_count }}</span>
+                    {% endif %}
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{% url 'desk_logout' %}" class="nav-item" style="color: #fca5a5;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
+                    Logout
+                </a>
+            </div>
+        </aside>
+
+        <!-- Overlay for Mobile View -->
+        <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+        <!-- Main Workspace -->
+        <div class="main-wrapper">
+            <!-- Top Header -->
+            <header class="top-header">
+                <div class="header-left">
+                    <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle Sidebar">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                    </button>
+                    <h1 class="header-page-title">{% block page_title %}Desk Workspace{% endblock %}</h1>
+                </div>
+
+                <div class="header-right">
+                    <div class="header-pill">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                            <circle cx="12" cy="12" r="10"></circle>
+                        </svg>
+                        <span>Desk Active</span>
+                    </div>
+
+                    <a href="{% url 'desk_profile' %}"
+                        style="text-decoration: none; display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text-main);">
+                        <div class="desk-avatar-fallback" style="width: 32px; height: 32px; font-size: 13px;">
+                            {{ desk.name|slice:":1"|upper }}
+                        </div>
+                        <span>{{ desk.name }}</span>
+                    </a>
+                </div>
+            </header>
+
+            <!-- Main Content Area -->
+            <main class="page-content">
+                {% if messages %}
+                <div style="margin-bottom: 20px;">
+                    {% for message in messages %}
+                    <div
+                        style="background-color: var(--success-light); border: 1px solid #bbf7d0; color: var(--success-color); padding: 12px 16px; border-radius: var(--radius-md); margin-bottom: 10px; font-weight: 500;">
+                        {{ message }}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('open');
+        }
+    </script>
+    {% block extra_scripts %}{% endblock %}
+    {% include "common/_download_guard.html" %}
+</body>
+
+</html>

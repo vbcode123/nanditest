@@ -1,0 +1,770 @@
+{% extends "social_media/base_social_media.html" %}
+{% load static %}
+
+{% block title %}Live Broadcast Stream Settings — Nandi Live{% endblock %}
+{% block page_title %}⚙ Live Stream Broadcast Settings{% endblock %}
+
+{% block content %}
+<div class="settings-container">
+    <div class="settings-card">
+        <div class="card-header-bar">
+            <div>
+                <h2 class="card-title">Area-Wise & Default RTMP Stream Keys</h2>
+                <p class="card-subtitle">Managed strictly by Social Media. Assign each District/Area (e.g. BBSR, Cuttack) its own YouTube & Facebook stream keys so area reporters go live only on their area's channel.</p>
+            </div>
+            <a href="{% url 'social_media_live_control' %}" class="btn-return-link">
+                &larr; Return to Live Control Room
+            </a>
+        </div>
+
+        {% if messages %}
+        <div class="messages-wrap">
+            {% for message in messages %}
+            <div class="alert-box alert-{{ message.tags }}">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Area-wise Channel Management Section -->
+        <div class="area-manager-section">
+            <div class="area-section-header">
+                <div>
+                    <h3 class="platform-title">📍 Area / District YouTube & Facebook Channels</h3>
+                    <p class="platform-desc">When a reporter from an area (e.g. <strong>BBSR</strong>) goes live, the stream routes <strong>only</strong> to that area's saved channel.</p>
+                </div>
+                <span class="area-count-pill">{{ area_channels|length }} Area{{ area_channels|length|pluralize }}</span>
+            </div>
+
+            <!-- Add / Edit Area Channel Form -->
+            <form method="POST" action="{% url 'social_media_live_settings' %}" class="area-form-card">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="save_area">
+                {% if edit_area %}
+                <input type="hidden" name="area_id" value="{{ edit_area.id }}">
+                {% endif %}
+
+                <div class="area-form-title-row">
+                    <strong>{% if edit_area %}✏️ Edit Area Channel: {{ edit_area.area_name }}{% else %}➕ Add New Area Channel{% endif %}</strong>
+                    {% if edit_area %}
+                    <a href="{% url 'social_media_live_settings' %}" class="btn-cancel-link" style="font-size: 12px;">Cancel Edit</a>
+                    {% endif %}
+                </div>
+
+                <div class="area-form-grid">
+                    <div class="form-group">
+                        <label for="area_name" class="field-label">Area / District Name *</label>
+                        {% if edit_area %}
+                        <input type="text" id="area_name" name="area_name" class="form-control" readonly
+                            value="{{ edit_area.area_name }}" style="background: #f1f5f9; font-weight: 700;">
+                        <span class="field-hint">Area name is locked while editing keys.</span>
+                        {% else %}
+                        <select id="area_name" name="area_name" class="form-control" required onchange="handleAreaSelectChange(this)">
+                            {% if available_reporter_areas %}
+                            <option value="">-- Select Reporter Area --</option>
+                            {% for area_opt in available_reporter_areas %}
+                            <option value="{{ area_opt }}">{{ area_opt }}</option>
+                            {% endfor %}
+                            <option value="__custom__">+ Other / Custom Area...</option>
+                            {% else %}
+                            <option value="">-- All Reporter Areas Already Added --</option>
+                            <option value="__custom__">+ Add Custom Area...</option>
+                            {% endif %}
+                        </select>
+                        <input type="text" id="custom_area_name" name="custom_area_name" class="form-control"
+                            placeholder="Enter custom area name (e.g. Puri, Sambalpur)"
+                            style="display: none; margin-top: 8px;" oninput="syncChannelNameFromInput(this)">
+                        <span class="field-hint">
+                            {% if available_reporter_areas %}
+                            Showing unconfigured reporter areas ({{ available_reporter_areas|length }} left). Added areas are hidden automatically.
+                            {% else %}
+                            ✔ All current reporter areas are already configured below. Choose "+ Add Custom Area" if needed.
+                            {% endif %}
+                        </span>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="channel_name" class="field-label">YouTube Channel Display Name *</label>
+                        <input type="text" id="channel_name" name="channel_name" class="form-control"
+                            value="{{ edit_area.channel_name|default:'' }}" placeholder="e.g. Nandi Live BBSR">
+                        <span class="field-hint">Shown in Control Room & Reporter Studio (keys stay hidden).</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="area_youtube_rtmp_url" class="field-label">YouTube RTMP URL</label>
+                        <input type="text" id="area_youtube_rtmp_url" name="youtube_rtmp_url" class="form-control font-mono"
+                            value="{{ edit_area.youtube_rtmp_url|default:'rtmp://a.rtmp.youtube.com/live2' }}">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="area_youtube_stream_key" class="field-label">YouTube Stream Key</label>
+                        <div class="password-input-wrap">
+                            <input type="password" id="area_youtube_stream_key" name="youtube_stream_key" class="form-control font-mono"
+                                value="{{ edit_area.youtube_stream_key|default:'' }}" placeholder="xxxx-xxxx-xxxx-xxxx-xxxx">
+                            <button type="button" class="btn-toggle-eye" onclick="toggleVisibility('area_youtube_stream_key', this)">Show</button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="area_facebook_rtmp_url" class="field-label">Facebook RTMPS URL (Optional)</label>
+                        <input type="text" id="area_facebook_rtmp_url" name="facebook_rtmp_url" class="form-control font-mono"
+                            value="{{ edit_area.facebook_rtmp_url|default:'rtmps://live-api-s.facebook.com:443/rtmp/' }}">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="area_facebook_stream_key" class="field-label">Facebook Stream Key (Optional)</label>
+                        <div class="password-input-wrap">
+                            <input type="password" id="area_facebook_stream_key" name="facebook_stream_key" class="form-control font-mono"
+                                value="{{ edit_area.facebook_stream_key|default:'' }}" placeholder="FB-xxxxxxxxxxxxxxxx">
+                            <button type="button" class="btn-toggle-eye" onclick="toggleVisibility('area_facebook_stream_key', this)">Show</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="area-form-footer">
+                    <label class="checkbox-label" style="align-items: center;">
+                        <input type="checkbox" name="is_active" {% if not edit_area or edit_area.is_active %}checked{% endif %}>
+                        <span style="font-size: 13px; font-weight: 700; color: #0f172a;">Channel Active (Allow live on this area)</span>
+                    </label>
+                    <button type="submit" class="btn-save-credentials">
+                        <span>{% if edit_area %}Update Area Channel{% else %}Save Area Channel{% endif %}</span>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Configured Area Channels List -->
+            {% if area_channels %}
+            <div class="area-table-wrap">
+                <table class="area-table">
+                    <thead>
+                        <tr>
+                            <th>Area / District</th>
+                            <th>Channel Name</th>
+                            <th>YouTube Key</th>
+                            <th>Facebook Key</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for area in area_channels %}
+                        <tr>
+                            <td><strong>{{ area.area_name }}</strong></td>
+                            <td>{{ area.channel_name }}</td>
+                            <td>
+                                {% if area.youtube_stream_key %}
+                                <span class="key-pill key-ok">✔ Saved</span>
+                                {% else %}
+                                <span class="key-pill key-miss">Missing</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if area.facebook_stream_key %}
+                                <span class="key-pill key-ok">✔ Saved</span>
+                                {% else %}
+                                <span class="key-pill key-opt">Not Set</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if area.is_active %}
+                                <span class="key-pill key-ok">Active</span>
+                                {% else %}
+                                <span class="key-pill key-miss">Paused</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="area-actions-row">
+                                    <a href="?edit_area={{ area.id }}" class="btn-mini btn-mini-edit">Edit</a>
+                                    <form method="POST" action="{% url 'social_media_live_settings' %}" style="display:inline;">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="toggle_area">
+                                        <input type="hidden" name="area_id" value="{{ area.id }}">
+                                        <button type="submit" class="btn-mini btn-mini-toggle">{% if area.is_active %}Pause{% else %}Activate{% endif %}</button>
+                                    </form>
+                                    <form method="POST" action="{% url 'social_media_live_settings' %}" style="display:inline;" onsubmit="return confirm('Delete area channel {{ area.area_name }}?');">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="delete_area">
+                                        <input type="hidden" name="area_id" value="{{ area.id }}">
+                                        <button type="submit" class="btn-mini btn-mini-del">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="area-empty-note">
+                No area-specific channels added yet. Add your first area (e.g., <strong>BBSR</strong>) above.
+            </div>
+            {% endif %}
+        </div>
+
+        <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 28px 0;">
+
+        <form method="POST" action="{% url 'social_media_live_settings' %}" class="settings-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save_default">
+
+            <div style="margin-bottom: -8px;">
+                <h3 class="platform-title">🌐 Default / Fallback Channel & Auto-Archive Settings</h3>
+                <p class="platform-desc">Used only when no area channels exist yet, or if Fallback Mode is explicitly enabled below.</p>
+            </div>
+
+            <!-- YouTube Live Section -->
+            <div class="destination-section youtube-section">
+                <div class="section-badge-header">
+                    <div class="platform-icon youtube-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="platform-title">YouTube Live Streaming</h3>
+                        <p class="platform-desc">Streams directly to Nandi Live's official YouTube Channel.</p>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="youtube_rtmp_url" class="field-label">YouTube RTMP Ingestion URL</label>
+                    <input type="text" id="youtube_rtmp_url" name="youtube_rtmp_url" class="form-control font-mono"
+                        value="{{ setting.youtube_rtmp_url|default:'rtmp://a.rtmp.youtube.com/live2' }}">
+                    <span class="field-hint">Standard primary ingestion server: <code>rtmp://a.rtmp.youtube.com/live2</code></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="youtube_stream_key" class="field-label">YouTube Live Stream Key</label>
+                    <div class="password-input-wrap">
+                        <input type="password" id="youtube_stream_key" name="youtube_stream_key" class="form-control font-mono"
+                            value="{{ setting.youtube_stream_key|default:'' }}" placeholder="xxxx-xxxx-xxxx-xxxx-xxxx">
+                        <button type="button" class="btn-toggle-eye" onclick="toggleVisibility('youtube_stream_key', this)">Show</button>
+                    </div>
+                    <span class="field-hint">Obtain from <strong>YouTube Studio &rarr; Create &rarr; Go Live &rarr; Stream Key</strong>.</span>
+                </div>
+            </div>
+
+            <!-- Facebook Live Section -->
+            <div class="destination-section facebook-section">
+                <div class="section-badge-header">
+                    <div class="platform-icon facebook-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="platform-title">Facebook Live Streaming</h3>
+                        <p class="platform-desc">Streams directly to Nandi Live's verified Facebook Page.</p>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="facebook_rtmp_url" class="field-label">Facebook RTMPS Ingestion URL</label>
+                    <input type="text" id="facebook_rtmp_url" name="facebook_rtmp_url" class="form-control font-mono"
+                        value="{{ setting.facebook_rtmp_url|default:'rtmps://live-api-s.facebook.com:443/rtmp/' }}">
+                    <span class="field-hint">Secure ingestion server: <code>rtmps://live-api-s.facebook.com:443/rtmp/</code></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="facebook_stream_key" class="field-label">Facebook Live Stream Key</label>
+                    <div class="password-input-wrap">
+                        <input type="password" id="facebook_stream_key" name="facebook_stream_key" class="form-control font-mono"
+                            value="{{ setting.facebook_stream_key|default:'' }}" placeholder="FB-xxxxxxxxxxxxxxxx">
+                        <button type="button" class="btn-toggle-eye" onclick="toggleVisibility('facebook_stream_key', this)">Show</button>
+                    </div>
+                    <span class="field-hint">Obtain from <strong>Facebook Page &rarr; Live Video Producer &rarr; Use Streaming Software</strong>.</span>
+                </div>
+            </div>
+
+            <!-- Newsroom Auto-Archiving & Fallback Preferences -->
+            <div class="preference-section" style="display: flex; flex-direction: column; gap: 14px;">
+                <label class="checkbox-label">
+                    <input type="checkbox" name="is_auto_record" {% if setting.is_auto_record %}checked{% endif %}>
+                    <div class="checkbox-text">
+                        <strong>Auto-Archive Live Streams to Newsroom</strong>
+                        <p class="text-xs text-slate-500">Automatically creates a recorded media entry in the newsroom database when a reporter finishes broadcasting, enabling visual editors to instantly chop bytes.</p>
+                    </div>
+                </label>
+
+                <label class="checkbox-label">
+                    <input type="checkbox" name="allow_default_fallback" {% if setting.allow_default_fallback %}checked{% endif %}>
+                    <div class="checkbox-text">
+                        <strong>Allow Fallback to Default Channel for Unconfigured Areas</strong>
+                        <p class="text-xs text-slate-500">Keep <strong>OFF</strong> for strict area isolation (e.g. BBSR only goes to BBSR; unconfigured districts are blocked instead of accidentally streaming to the main channel).</p>
+                    </div>
+                </label>
+            </div>
+
+            <!-- Submit Button Bar -->
+            <div class="submit-bar">
+                <button type="submit" class="btn-save-credentials">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                        <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                        <polyline points="7 3 7 8 15 8"></polyline>
+                    </svg>
+                    <span>Save Default Settings</span>
+                </button>
+                <a href="{% url 'social_media_live_control' %}" class="btn-cancel-link">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.settings-container {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 24px 20px;
+}
+
+.settings-card {
+    background: #ffffff;
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+    padding: 28px 32px;
+}
+
+.card-header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #e2e8f0;
+    margin-bottom: 24px;
+}
+
+.card-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+.card-subtitle {
+    font-size: 13px;
+    color: #64748b;
+    margin-top: 4px;
+}
+
+.btn-return-link {
+    color: #0284c7;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.btn-return-link:hover {
+    text-decoration: underline;
+}
+
+.alert-box {
+    padding: 12px 18px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 20px;
+}
+
+.alert-success {
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+}
+
+.settings-form {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.destination-section {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.youtube-section {
+    border-left: 4px solid #ef4444;
+}
+
+.facebook-section {
+    border-left: 4px solid #1877f2;
+}
+
+.section-badge-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 4px;
+}
+
+.platform-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+}
+
+.youtube-icon {
+    background: #ef4444;
+}
+
+.facebook-icon {
+    background: #1877f2;
+}
+
+.platform-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+.platform-desc {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.field-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #334155;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.form-control {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    color: #0f172a;
+    background: #fff;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.form-control:focus {
+    border-color: #0284c7;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+}
+
+.font-mono {
+    font-family: monospace;
+}
+
+.field-hint {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.password-input-wrap {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-toggle-eye {
+    background: #e2e8f0;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.btn-toggle-eye:hover {
+    background: #cbd5e1;
+}
+
+.preference-section {
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 16px 20px;
+}
+
+.checkbox-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+}
+
+.checkbox-label input[type="checkbox"] {
+    margin-top: 3px;
+    width: 18px;
+    height: 18px;
+    accent-color: #0284c7;
+    cursor: pointer;
+}
+
+.submit-bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 8px;
+}
+
+.btn-save-credentials {
+    background: #0284c7;
+    color: #ffffff;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 2px 8px rgba(2, 132, 199, 0.3);
+    transition: background 0.2s;
+}
+
+.btn-save-credentials:hover {
+    background: #0369a1;
+}
+
+.btn-cancel-link {
+    color: #64748b;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.btn-cancel-link:hover {
+    color: #0f172a;
+}
+
+.alert-error, .alert-danger {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+}
+
+.area-manager-section {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.area-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.area-count-pill {
+    background: #e0f2fe;
+    color: #0369a1;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.area-form-card {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-left: 4px solid #0284c7;
+    border-radius: 12px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.area-form-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    color: #0f172a;
+}
+
+.area-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+@media (max-width: 700px) {
+    .area-form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.area-form-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: 4px;
+}
+
+.area-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+.area-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.area-table th {
+    background: #f1f5f9;
+    text-align: left;
+    padding: 10px 12px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #475569;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.area-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #0f172a;
+}
+
+.key-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.key-ok {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.key-miss {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.key-opt {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.area-actions-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.btn-mini {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    border: 1px solid transparent;
+}
+
+.btn-mini-edit {
+    background: #e0f2fe;
+    color: #0369a1;
+}
+
+.btn-mini-toggle {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.btn-mini-del {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.area-empty-note {
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 10px;
+    padding: 16px;
+    font-size: 13px;
+    color: #64748b;
+    text-align: center;
+}
+</style>
+
+<script>
+function toggleVisibility(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = 'Hide';
+    } else {
+        input.type = 'password';
+        btn.textContent = 'Show';
+    }
+}
+
+let lastAutoChannelName = '';
+function maybeAutoFillChannelName(areaVal) {
+    const chInput = document.getElementById('channel_name');
+    if (!chInput) return;
+    const current = chInput.value.trim();
+    if (!current || current === lastAutoChannelName) {
+        const suggested = areaVal ? ('Nandi Live ' + areaVal) : '';
+        chInput.value = suggested;
+        lastAutoChannelName = suggested;
+    }
+}
+
+function handleAreaSelectChange(selectEl) {
+    const customInput = document.getElementById('custom_area_name');
+    if (!selectEl) return;
+    if (selectEl.value === '__custom__') {
+        if (customInput) {
+            customInput.style.display = 'block';
+            customInput.required = true;
+            customInput.focus();
+            maybeAutoFillChannelName(customInput.value.trim());
+        }
+    } else {
+        if (customInput) {
+            customInput.style.display = 'none';
+            customInput.required = false;
+            customInput.value = '';
+        }
+        maybeAutoFillChannelName(selectEl.value.trim());
+    }
+}
+
+function syncChannelNameFromInput(inputEl) {
+    if (inputEl) {
+        maybeAutoFillChannelName(inputEl.value.trim());
+    }
+}
+</script>
+{% endblock %}
+

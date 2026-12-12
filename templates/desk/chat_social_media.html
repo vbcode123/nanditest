@@ -1,0 +1,938 @@
+{% extends "desk/base_desk.html" %}
+
+{% block title %}Chat with Social Media - Nandi Live Desk{% endblock %}
+{% block page_title %}Chat with Social Media{% endblock %}
+
+{% block extra_head %}
+<style>
+    .chat-layout {
+        display: grid;
+        grid-template-columns: 340px 1fr;
+        gap: 0;
+        background: #ffffff;
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-sm);
+        height: calc(100vh - 140px);
+        min-height: 580px;
+        overflow: hidden;
+    }
+
+    @media (max-width: 900px) {
+        .chat-layout {
+            grid-template-columns: 1fr;
+            height: auto;
+            min-height: 500px;
+        }
+        .chat-sidebar-panel {
+            border-right: none !important;
+            border-bottom: 1px solid var(--border-color);
+            max-height: 280px;
+        }
+    }
+
+    /* Left Sidebar: Contact list */
+    .chat-sidebar-panel {
+        border-right: 1px solid var(--border-color);
+        display: flex;
+        flex-direction: column;
+        background: #fafbfe;
+        height: 100%;
+        overflow: hidden;
+    }
+
+    .chat-sidebar-header {
+        padding: 16px 18px;
+        background: #ffffff;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .chat-sidebar-title {
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--text-main);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+
+    .chat-search-box {
+        position: relative;
+    }
+
+    .chat-search-box input {
+        width: 100%;
+        padding: 9px 12px 9px 34px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        font-size: 13px;
+        outline: none;
+        background: #f8fafc;
+        transition: all 0.2s;
+    }
+
+    .chat-search-box input:focus {
+        background: #ffffff;
+        border-color: var(--desk-emerald);
+        box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+    }
+
+    .chat-search-box svg {
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-muted);
+    }
+
+    .chat-contacts-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 8px;
+    }
+
+    .chat-contact-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px;
+        border-radius: 10px;
+        text-decoration: none;
+        color: var(--text-main);
+        transition: background 0.15s ease, border-color 0.15s ease;
+        margin-bottom: 4px;
+        border: 1px solid transparent;
+        position: relative;
+    }
+
+    .chat-contact-item:hover {
+        background: #f1f5f9;
+    }
+
+    .chat-contact-item.active {
+        background: #ecfdf5;
+        border-color: #a7f3d0;
+    }
+
+    .contact-avatar-wrapper {
+        position: relative;
+        flex-shrink: 0;
+    }
+
+    .contact-avatar {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        color: #ffffff;
+        font-weight: 800;
+        font-size: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 6px rgba(5, 150, 105, 0.3);
+    }
+
+    .contact-badge-dot {
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #10b981;
+        border: 2px solid #ffffff;
+        box-shadow: 0 0 0 1px rgba(0,0,0,0.05);
+    }
+
+    .contact-badge-dot.offline {
+        background: #94a3b8;
+    }
+
+    .contact-meta {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .contact-top-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 3px;
+    }
+
+    .contact-name {
+        font-size: 13.5px;
+        font-weight: 700;
+        color: var(--text-main);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .contact-time {
+        font-size: 11px;
+        color: var(--text-muted);
+        flex-shrink: 0;
+    }
+
+    .contact-preview-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .contact-preview {
+        font-size: 12px;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 180px;
+    }
+
+    .contact-unread-badge {
+        background: #ef4444;
+        color: #ffffff;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 9999px;
+        box-shadow: 0 1px 4px rgba(239, 68, 68, 0.4);
+    }
+
+    /* Right Main Panel */
+    .chat-main-panel {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        background: #ffffff;
+        position: relative;
+    }
+
+    .chat-main-header {
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: #ffffff;
+    }
+
+    .chat-header-user {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .header-user-avatar {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        color: #ffffff;
+        font-weight: 800;
+        font-size: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .header-user-name {
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--text-main);
+    }
+
+    .header-user-role {
+        font-size: 12px;
+        color: var(--text-muted);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .online-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #10b981;
+        display: inline-block;
+    }
+
+    .online-dot.offline {
+        background: #94a3b8;
+    }
+
+    .last-seen-status {
+        font-size: 11.5px;
+    }
+
+    .last-seen-status.is-online {
+        color: #059669;
+        font-weight: 600;
+    }
+
+    /* Messages Container */
+    .chat-messages-container {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px;
+        background: #f8fafc;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .message-row {
+        display: flex;
+        flex-direction: column;
+        max-width: 68%;
+        animation: fadeInMsg 0.2s ease-out;
+    }
+
+    @keyframes fadeInMsg {
+        from { opacity: 0; transform: translateY(4px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message-row.outgoing {
+        align-self: flex-end;
+        align-items: flex-end;
+    }
+
+    .message-row.incoming {
+        align-self: flex-start;
+        align-items: flex-start;
+    }
+
+    .message-bubble {
+        padding: 10px 14px;
+        border-radius: 14px;
+        font-size: 13.5px;
+        line-height: 1.45;
+        position: relative;
+        word-break: break-word;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+    .message-row.outgoing .message-bubble {
+        background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        color: #ffffff;
+        border-bottom-right-radius: 3px;
+    }
+
+    .message-row.incoming .message-bubble {
+        background: #ffffff;
+        color: var(--text-main);
+        border: 1px solid var(--border-color);
+        border-bottom-left-radius: 3px;
+    }
+
+    .message-sender-name {
+        font-size: 11px;
+        font-weight: 700;
+        margin-bottom: 3px;
+        opacity: 0.85;
+    }
+
+    .message-row.outgoing .message-sender-name {
+        color: #d1fae5;
+        text-align: right;
+    }
+
+    .message-row.incoming .message-sender-name {
+        color: #6366f1;
+    }
+
+    .message-footer {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 10.5px;
+        margin-top: 4px;
+        opacity: 0.8;
+    }
+
+    .message-row.outgoing .message-footer {
+        justify-content: flex-end;
+        color: #ecfdf5;
+    }
+
+    .message-row.incoming .message-footer {
+        justify-content: flex-start;
+        color: var(--text-muted);
+    }
+
+    /* Attachment Card */
+    .attachment-card {
+        margin-top: 6px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .message-row.outgoing .attachment-card {
+        background: rgba(255, 255, 255, 0.15);
+        color: #ffffff;
+    }
+
+    .message-row.incoming .attachment-card {
+        background: #f1f5f9;
+        color: var(--text-main);
+    }
+
+    .attachment-card a {
+        color: inherit;
+        text-decoration: underline;
+    }
+
+    /* Input Area */
+    .chat-input-area {
+        padding: 14px 20px;
+        background: #ffffff;
+        border-top: 1px solid var(--border-color);
+    }
+
+    .attachment-preview-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        background: #ecfdf5;
+        border: 1px solid #a7f3d0;
+        color: #065f46;
+        border-radius: 6px;
+        font-size: 12px;
+        margin-bottom: 8px;
+    }
+
+    .attachment-preview-chip button {
+        background: none;
+        border: none;
+        color: #065f46;
+        cursor: pointer;
+        font-size: 14px;
+        line-height: 1;
+        padding: 0;
+    }
+
+    .chat-input-form {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .chat-textarea {
+        flex: 1;
+        padding: 10px 14px;
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        font-size: 13.5px;
+        font-family: inherit;
+        resize: none;
+        outline: none;
+        background: #f8fafc;
+        max-height: 100px;
+        transition: all 0.2s;
+    }
+
+    .chat-textarea:focus {
+        background: #ffffff;
+        border-color: var(--desk-emerald);
+        box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
+    }
+
+    .chat-btn-attach {
+        background: #f1f5f9;
+        border: 1px solid var(--border-color);
+        color: var(--text-muted);
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.15s;
+        flex-shrink: 0;
+    }
+
+    .chat-btn-attach:hover {
+        background: #e2e8f0;
+        color: var(--text-main);
+    }
+
+    .chat-btn-send {
+        background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        border: none;
+        color: #ffffff;
+        padding: 0 18px;
+        height: 40px;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 13.5px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        transition: transform 0.1s ease, box-shadow 0.15s ease;
+        flex-shrink: 0;
+        box-shadow: 0 2px 6px rgba(5, 150, 105, 0.35);
+    }
+
+    .chat-btn-send:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 10px rgba(5, 150, 105, 0.4);
+    }
+
+    .chat-btn-send:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .chat-empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        color: var(--text-muted);
+        text-align: center;
+        padding: 40px;
+    }
+
+    .empty-state-icon {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: #f1f5f9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 16px;
+        color: var(--desk-emerald);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="chat-layout">
+    <!-- Left Sidebar: Social Media List -->
+    <aside class="chat-sidebar-panel">
+        <div class="chat-sidebar-header">
+            <div class="chat-sidebar-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                </svg>
+                <span>Social Media Staff</span>
+                <span style="margin-left: auto; font-size: 11px; background: #e2e8f0; color: #475569; padding: 2px 7px; border-radius: 9999px;">{{ social_medias|length }}</span>
+            </div>
+            <div class="chat-search-box">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="contactSearchInput" placeholder="Search Social Media..." onkeyup="filterContacts()">
+            </div>
+        </div>
+
+        <div class="chat-contacts-list" id="contactsList">
+            {% for sm in social_medias %}
+            <a href="{% url 'desk_chat_social_media_with_sm' sm.pk %}"
+               class="chat-contact-item {% if active_sm and active_sm.pk == sm.pk %}active{% endif %}"
+               data-name="{{ sm.name|lower }}"
+               data-phone="{{ sm.phone_number }}">
+                <div class="contact-avatar-wrapper">
+                    <div class="contact-avatar">
+                        {{ sm.name|slice:":1"|upper }}
+                    </div>
+                    <span class="contact-badge-dot {% if not sm.is_online %}offline{% endif %}" id="badge-dot-{{ sm.pk }}"></span>
+                </div>
+                <div class="contact-meta">
+                    <div class="contact-top-row">
+                        <span class="contact-name">{{ sm.name }}</span>
+                        {% if sm.latest_message %}
+                        <span class="contact-time">{{ sm.latest_message.created_at|date:"h:i A" }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="contact-preview-row">
+                        <span class="contact-preview">
+                            {% if sm.is_online %}
+                                <span style="color: #059669; font-weight: 700;">Online</span> &bull;
+                            {% endif %}
+                            {% if sm.latest_message %}
+                                {% if sm.latest_message.sender_type == 'desk' %}&#10003; {% endif %}{{ sm.latest_message.message|default:"[Attachment]"|truncatechars:26 }}
+                            {% else %}
+                                <span style="color: var(--text-light); font-style: italic;">Tap to start chat</span>
+                            {% endif %}
+                        </span>
+                        {% if sm.unread_count > 0 %}
+                        <span class="contact-unread-badge" id="badge-sm-{{ sm.pk }}">{{ sm.unread_count }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </a>
+            {% empty %}
+            <div style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 13px;">
+                No Social Media staff registered yet.
+            </div>
+            {% endfor %}
+        </div>
+    </aside>
+
+    <!-- Right Panel: Chat Area -->
+    <main class="chat-main-panel">
+        {% if active_sm %}
+        <!-- Header -->
+        <div class="chat-main-header">
+            <div class="chat-header-user">
+                <div class="header-user-avatar">
+                    {{ active_sm.name|slice:":1"|upper }}
+                </div>
+                <div>
+                    <div class="header-user-name">{{ active_sm.name }}</div>
+                    <div class="header-user-role">
+                        <span class="online-dot {% if not active_sm.is_online %}offline{% endif %}" id="headerOnlineDot"></span>
+                        <span id="headerLastSeenText" class="last-seen-status {% if active_sm.is_online %}is-online{% endif %}">{{ active_sm.last_seen_text }}</span>
+                        <span>&bull;</span>
+                        <span>Social Media Desk &bull; {{ active_sm.phone_number }}</span>
+                    </div>
+                </div>
+            </div>
+            <div style="display: flex; gap: 8px;">
+                <a href="tel:{{ active_sm.phone_number }}" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 5px; text-decoration: none; color: var(--text-main); border: 1px solid var(--border-color);">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                    </svg>
+                    Call
+                </a>
+            </div>
+        </div>
+
+        <!-- Messages scroll container -->
+        <div class="chat-messages-container" id="chatMessagesBox">
+            {% for msg in chat_messages %}
+            <div class="message-row {% if msg.sender_type == 'desk' %}outgoing{% else %}incoming{% endif %}" id="msg-{{ msg.pk }}" data-id="{{ msg.pk }}">
+                <div class="message-bubble">
+                    <div class="message-sender-name">
+                        {% if msg.sender_type == 'desk' %}You (Desk){% else %}{{ active_sm.name }}{% endif %}
+                    </div>
+                    <div class="message-text">{{ msg.message }}</div>
+
+                    {% if msg.attachment %}
+                    <div class="attachment-card">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+                        </svg>
+                        <a href="{{ msg.attachment.url }}" target="_blank" download>Attachment File</a>
+                    </div>
+                    {% endif %}
+
+                    <div class="message-footer">
+                        <span>{{ msg.created_at|date:"h:i A" }}</span>
+                        {% if msg.sender_type == 'desk' %}
+                        <span id="tick-{{ msg.pk }}" title="{% if msg.is_read %}Read{% else %}Delivered{% endif %}">
+                            {% if msg.is_read %}
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L7 17l-5-5"></path><path d="M22 10l-7.5 7.5-1.5-1.5"></path></svg>
+                            {% else %}
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#d1fae5" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            {% endif %}
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="chat-empty-state" id="emptyConversationMsg">
+                <div class="empty-state-icon">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="2" y1="12" x2="22" y2="12"></line>
+                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                    </svg>
+                </div>
+                <h4 style="margin-bottom: 6px; font-weight: 700; color: var(--text-main);">Direct Chat with {{ active_sm.name }}</h4>
+                <p style="font-size: 13px; max-width: 320px; line-height: 1.5;">Type a message below to communicate directly with Social Media Staff {{ active_sm.name }}.</p>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Input Area -->
+        <div class="chat-input-area">
+            <div id="attachmentChipContainer" style="display: none;">
+                <span class="attachment-preview-chip">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+                    </svg>
+                    <span id="attachmentFileName">file.png</span>
+                    <button type="button" onclick="clearAttachment()">&times;</button>
+                </span>
+            </div>
+
+            <form id="chatForm" class="chat-input-form" onsubmit="handleSendMessage(event)">
+                {% csrf_token %}
+                <input type="file" id="attachmentInput" name="attachment" style="display: none;" onchange="handleFileSelected(this)">
+                <button type="button" class="chat-btn-attach" onclick="document.getElementById('attachmentInput').click()" title="Attach file or image">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+                    </svg>
+                </button>
+
+                <textarea id="messageInput" name="message" class="chat-textarea" placeholder="Type your message to {{ active_sm.name }}... (Press Enter to send)" rows="1" onkeydown="handleKeyDown(event)"></textarea>
+
+                <button type="submit" class="chat-btn-send" id="sendBtn">
+                    <span>Send</span>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </form>
+        </div>
+
+        {% else %}
+        <!-- Empty state when no Social Media staff is selected -->
+        <div class="chat-empty-state">
+            <div class="empty-state-icon">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                </svg>
+            </div>
+            <h3 style="font-weight: 800; color: var(--text-main); margin-bottom: 8px;">Select Social Media Staff</h3>
+            <p style="font-size: 13px; max-width: 320px;">Choose a Social Media team member from the left list to begin chatting in real-time.</p>
+        </div>
+        {% endif %}
+    </main>
+</div>
+
+<script>
+    const activeSmId = {% if active_sm %}{{ active_sm.pk }}{% else %}null{% endif %};
+    let lastMsgId = 0;
+
+    // Determine initial lastMsgId
+    document.querySelectorAll('.message-row').forEach(row => {
+        const id = parseInt(row.getAttribute('data-id'), 10);
+        if (id && id > lastMsgId) lastMsgId = id;
+    });
+
+    function scrollChatToBottom() {
+        const box = document.getElementById('chatMessagesBox');
+        if (box) {
+            box.scrollTop = box.scrollHeight;
+        }
+    }
+
+    // Auto-scroll on initial load
+    window.addEventListener('DOMContentLoaded', () => {
+        scrollChatToBottom();
+    });
+
+    function handleKeyDown(event) {
+        if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            document.getElementById('chatForm').dispatchEvent(new Event('submit', { cancelable: true }));
+        }
+    }
+
+    function handleFileSelected(input) {
+        if (input.files && input.files[0]) {
+            document.getElementById('attachmentFileName').textContent = input.files[0].name;
+            document.getElementById('attachmentChipContainer').style.display = 'block';
+        }
+    }
+
+    function clearAttachment() {
+        const input = document.getElementById('attachmentInput');
+        input.value = '';
+        document.getElementById('attachmentChipContainer').style.display = 'none';
+    }
+
+    function filterContacts() {
+        const query = document.getElementById('contactSearchInput').value.toLowerCase().trim();
+        const items = document.querySelectorAll('.chat-contact-item');
+        items.forEach(item => {
+            const name = item.getAttribute('data-name') || '';
+            const phone = item.getAttribute('data-phone') || '';
+            if (name.includes(query) || phone.includes(query)) {
+                item.style.display = 'flex';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    }
+
+    function appendMessageBubble(data, isOutgoing) {
+        const emptyMsg = document.getElementById('emptyConversationMsg');
+        if (emptyMsg) emptyMsg.remove();
+
+        const box = document.getElementById('chatMessagesBox');
+        const row = document.createElement('div');
+        row.className = `message-row ${isOutgoing ? 'outgoing' : 'incoming'}`;
+        row.id = `msg-${data.id}`;
+        row.setAttribute('data-id', data.id);
+
+        let attachmentHtml = '';
+        if (data.attachment_url) {
+            attachmentHtml = `
+                <div class="attachment-card">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+                    </svg>
+                    <a href="${data.attachment_url}" target="_blank" download>${data.attachment_name || 'Attachment File'}</a>
+                </div>
+            `;
+        }
+
+        const senderLabel = isOutgoing ? 'You (Desk)' : (data.sender_name || 'Social Media');
+        const checkIcon = isOutgoing ? `<span id="tick-${data.id}" title="${data.is_read ? 'Read' : 'Delivered'}">${data.is_read ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L7 17l-5-5"></path><path d="M22 10l-7.5 7.5-1.5-1.5"></path></svg>' : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#d1fae5" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>'}</span>` : '';
+
+        row.innerHTML = `
+            <div class="message-bubble">
+                <div class="message-sender-name">${senderLabel}</div>
+                <div class="message-text">${data.message || ''}</div>
+                ${attachmentHtml}
+                <div class="message-footer">
+                    <span>${data.created_at_formatted || 'Now'}</span>
+                    ${checkIcon}
+                </div>
+            </div>
+        `;
+
+        box.appendChild(row);
+        scrollChatToBottom();
+    }
+
+    async function handleSendMessage(event) {
+        event.preventDefault();
+        if (!activeSmId) return;
+
+        const msgInput = document.getElementById('messageInput');
+        const fileInput = document.getElementById('attachmentInput');
+        const text = msgInput.value.trim();
+        const hasFile = fileInput.files && fileInput.files[0];
+
+        if (!text && !hasFile) return;
+
+        const formData = new FormData();
+        formData.append('message', text);
+        if (hasFile) {
+            formData.append('attachment', fileInput.files[0]);
+        }
+        formData.append('is_ajax', '1');
+
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        const sendBtn = document.getElementById('sendBtn');
+        sendBtn.disabled = true;
+
+        try {
+            const resp = await fetch(`/desk/chat-social-media/${activeSmId}/send/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: formData
+            });
+            const res = await resp.json();
+            if (res.success) {
+                appendMessageBubble({
+                    id: res.message_id,
+                    message: res.message,
+                    sender_name: res.sender_name,
+                    attachment_url: res.attachment_url,
+                    attachment_name: res.attachment_name,
+                    created_at_formatted: res.created_at_formatted,
+                    is_read: false
+                }, true);
+
+                if (res.message_id > lastMsgId) {
+                    lastMsgId = res.message_id;
+                }
+
+                msgInput.value = '';
+                clearAttachment();
+                msgInput.focus();
+            } else {
+                alert(res.error || 'Failed to send message.');
+            }
+        } catch (err) {
+            console.error('Error sending message:', err);
+        } finally {
+            sendBtn.disabled = false;
+        }
+    }
+
+    // Polling for incoming messages & real-time presence every 3 seconds
+    if (activeSmId) {
+        setInterval(async () => {
+            try {
+                const resp = await fetch(`/desk/chat-social-media/${activeSmId}/api/?last_id=${lastMsgId}`);
+                if (!resp.ok) return;
+                const data = await resp.json();
+
+                // 1. Update Real-time Online / Last Seen status
+                if (data.contact_status) {
+                    const dot = document.getElementById('headerOnlineDot');
+                    const txt = document.getElementById('headerLastSeenText');
+                    if (dot && txt) {
+                        if (data.contact_status.is_online) {
+                            dot.classList.remove('offline');
+                            txt.classList.add('is-online');
+                            txt.textContent = 'Online';
+                        } else {
+                            dot.classList.add('offline');
+                            txt.classList.remove('is-online');
+                            txt.textContent = data.contact_status.text || 'Offline';
+                        }
+                    }
+                    const sideDot = document.getElementById(`badge-dot-${activeSmId}`);
+                    if (sideDot) {
+                        if (data.contact_status.is_online) {
+                            sideDot.classList.remove('offline');
+                        } else {
+                            sideDot.classList.add('offline');
+                        }
+                    }
+                }
+
+                // 2. Update double-tick read receipts
+                if (data.read_message_ids && data.read_message_ids.length > 0) {
+                    data.read_message_ids.forEach(id => {
+                        const tick = document.getElementById(`tick-${id}`);
+                        if (tick) {
+                            tick.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L7 17l-5-5"></path><path d="M22 10l-7.5 7.5-1.5-1.5"></path></svg>`;
+                            tick.title = "Read";
+                        }
+                    });
+                }
+
+                // 3. Append new messages
+                if (data.success && data.messages && data.messages.length > 0) {
+                    data.messages.forEach(msg => {
+                        if (!document.getElementById(`msg-${msg.id}`)) {
+                            const isOutgoing = msg.sender_type === 'desk';
+                            appendMessageBubble(msg, isOutgoing);
+                            if (msg.id > lastMsgId) {
+                                lastMsgId = msg.id;
+                            }
+                        }
+                    });
+                }
+            } catch (err) {
+                // Silently ignore polling errors
+            }
+        }, 3000);
+    }
+</script>
+{% endblock %}

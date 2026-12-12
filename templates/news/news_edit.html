@@ -1,0 +1,526 @@
+{% extends base_template %}
+
+{% block title %}Edit News - {{ news.headline|truncatechars:40 }} - Nandi Live{% endblock %}
+{% block page_title %}Edit News Story{% endblock %}
+
+{% block extra_head %}
+<style>
+    .form-container {
+        max-width: 960px;
+        margin: 0 auto;
+        width: 100%;
+    }
+
+    .form-card {
+        background: #ffffff;
+        border-radius: 12px;
+        padding: 24px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        border: 1px solid #e2e8f0;
+    }
+
+    .form-header-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid #e2e8f0;
+        margin-bottom: 22px;
+    }
+
+    .form-header-text {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .form-title {
+        font-size: 20px;
+        font-weight: 800;
+        color: #0f172a;
+        margin: 0 0 4px 0;
+        line-height: 1.3;
+    }
+
+    .form-subtitle {
+        font-size: 13px;
+        color: #64748b;
+        margin: 0;
+        line-height: 1.4;
+    }
+
+    .btn-back-list {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        text-decoration: none;
+        padding: 7px 14px;
+        border-radius: 6px;
+        border: 1px solid #cbd5e1;
+        background: #fff;
+        font-size: 13px;
+        font-weight: 600;
+        color: #334155;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: all 0.15s ease;
+    }
+
+    .btn-back-list:hover {
+        background: #f8fafc;
+        border-color: #94a3b8;
+    }
+
+    .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+
+    .form-full-width {
+        grid-column: 1 / -1;
+    }
+
+    .form-group {
+        margin-bottom: 0;
+        min-width: 0;
+    }
+
+    .form-label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 4px 8px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #0f172a;
+        margin-bottom: 6px;
+    }
+
+    .form-label .required {
+        color: #dc2626;
+    }
+
+    .form-control {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px 14px;
+        font-size: 14px;
+        font-family: inherit;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 8px;
+        outline: none;
+        transition: border-color 0.15s ease;
+        background-color: #ffffff;
+        color: #1e293b;
+    }
+
+    .form-control:focus {
+        border-color: #0284c7;
+        box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+    }
+
+    textarea.form-control {
+        min-height: 120px;
+        resize: vertical;
+        line-height: 1.5;
+    }
+
+    .current-media-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 14px;
+        margin-bottom: 12px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+    }
+
+    .section-divider {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 10px 0 6px;
+        padding-top: 14px;
+        border-top: 1px dashed #cbd5e1;
+    }
+
+    .section-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #0f172a;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .form-actions {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-top: 24px;
+        padding-top: 20px;
+        border-top: 1px solid #e2e8f0;
+    }
+
+    .btn-submit-news {
+        padding: 11px 26px;
+        font-size: 14px;
+        font-weight: 700;
+        border-radius: 8px;
+        border: none;
+        background: #0284c7;
+        color: #fff;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: background 0.15s ease;
+    }
+
+    .btn-submit-news:hover {
+        background: #0369a1;
+    }
+
+    .btn-cancel-news {
+        padding: 10px 20px;
+        font-size: 14px;
+        font-weight: 600;
+        border-radius: 8px;
+        text-decoration: none;
+        border: 1px solid #cbd5e1;
+        background: #fff;
+        color: #475569;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.15s ease;
+    }
+
+    .btn-cancel-news:hover {
+        background: #f1f5f9;
+    }
+
+    @media (max-width: 768px) {
+        .form-card {
+            padding: 18px 14px;
+            border-radius: 10px;
+        }
+
+        .form-header-bar {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 12px;
+            padding-bottom: 14px;
+            margin-bottom: 18px;
+        }
+
+        .form-title {
+            font-size: 18px;
+        }
+
+        .form-subtitle {
+            font-size: 12.5px;
+        }
+
+        .btn-back-list {
+            width: 100%;
+            justify-content: center;
+            padding: 9px 12px;
+            box-sizing: border-box;
+        }
+
+        .form-grid {
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+
+        .form-control {
+            font-size: 15px;
+            padding: 10px 12px;
+        }
+
+        .current-media-box {
+            padding: 10px 12px;
+            gap: 10px;
+        }
+
+        .form-actions {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 16px;
+        }
+
+        .btn-submit-news {
+            width: 100%;
+            justify-content: center;
+            padding: 12px 18px;
+            font-size: 15px;
+            box-sizing: border-box;
+        }
+
+        .btn-cancel-news {
+            width: 100%;
+            justify-content: center;
+            padding: 11px 18px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .form-card {
+            padding: 14px 10px;
+        }
+
+        .current-media-box {
+            padding: 8px 10px;
+            gap: 8px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="card form-card">
+        <div class="form-header-bar">
+            <div class="form-header-text">
+                <h2 class="form-title">Edit News Story</h2>
+                <p class="form-subtitle">
+                    Update story details, script text, or replace media files.
+                </p>
+            </div>
+            <a href="{% url 'news_list' %}" class="btn-back-list">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                Back to News List
+            </a>
+        </div>
+
+        <form method="POST" action="{% url 'news_edit' news.pk %}" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <div class="form-grid">
+                <!-- 1. Headline -->
+                <div class="form-group form-full-width">
+                    <label for="headline" class="form-label">
+                        <span>News Headline <span class="required">*</span></span>
+                    </label>
+                    <input 
+                        type="text" 
+                        id="headline" 
+                        name="headline" 
+                        class="form-control {% if errors.headline %}is-invalid{% endif %}" 
+                        value="{{ news.headline }}" 
+                        required
+                    >
+                    {% if errors.headline %}<span class="invalid-feedback">{{ errors.headline }}</span>{% endif %}
+                </div>
+
+                <!-- 2. News Type -->
+                <div class="form-group">
+                    <label for="news_type" class="form-label">
+                        <span>News Type <span class="required">*</span></span>
+                    </label>
+                    <select id="news_type" name="news_type" class="form-control" required>
+                        {% for t in news_types %}
+                        <option value="{{ t.0 }}" {% if news.news_type == t.0 %}selected{% endif %}>{{ t.1 }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- 3. Category -->
+                <div class="form-group">
+                    <label for="category" class="form-label">
+                        <span>Category <span class="required">*</span></span>
+                    </label>
+                    <select id="category" name="category" class="form-control" required>
+                        {% for cat in news_categories %}
+                        <option value="{{ cat.0 }}" {% if news.category == cat.0 %}selected{% endif %}>{{ cat.1 }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- 4. Location -->
+                <div class="form-group">
+                    <label for="location" class="form-label">
+                        <span>Location / Spot <span class="required">*</span></span>
+                    </label>
+                    <input 
+                        type="text" 
+                        id="location" 
+                        name="location" 
+                        class="form-control" 
+                        value="{{ news.location }}" 
+                        required
+                    >
+                </div>
+
+                <!-- 5. District -->
+                <div class="form-group">
+                    <label for="district" class="form-label">
+                        <span>District <span class="required">*</span></span>
+                    </label>
+                    <input 
+                        type="text" 
+                        id="district" 
+                        name="district" 
+                        class="form-control" 
+                        value="{{ news.district }}" 
+                        required
+                    >
+                </div>
+
+                {% if not is_reporter %}
+                <!-- Status (Admin/Desk Only) -->
+                <div class="form-group form-full-width">
+                    <label for="status" class="form-label">
+                        <span>Editorial Status</span>
+                    </label>
+                    <select id="status" name="status" class="form-control">
+                        {% for s in news_statuses %}
+                        <option value="{{ s.0 }}" {% if news.status == s.0 %}selected{% endif %}>{{ s.1 }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+
+                <!-- 6. News Description -->
+                <div class="form-group form-full-width">
+                    <label for="description" class="form-label">
+                        <span>News Description / Script <span class="required">*</span></span>
+                    </label>
+                    <textarea 
+                        id="description" 
+                        name="description" 
+                        class="form-control" 
+                        required
+                    >{{ news.description }}</textarea>
+
+                    {% include 'news/_ai_script_assistant.html' %}
+                </div>
+
+                <!-- Section: Media -->
+                <div class="section-divider">
+                    <span class="section-title">Main Media File</span>
+                </div>
+
+                <div class="form-group form-full-width">
+                    {% if news.media_file %}
+                    <div class="current-media-box">
+                        {% if news.is_image %}
+                            <img src="{{ news.media_file.url }}" alt="Preview" style="width: 60px; height: 48px; object-fit: cover; border-radius: 4px;">
+                        {% else %}
+                            <div style="width: 50px; height: 40px; background: #0f172a; color: #fff; display: flex; align-items: center; justify-content: center; border-radius: 4px;">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                            </div>
+                        {% endif %}
+                        <div style="flex: 1;">
+                            <div style="font-size: 13px; font-weight: 600; color: #0f172a;">Current File: {{ news.media_file.name }}</div>
+                            <a href="{{ news.media_file.url }}" target="_blank" style="font-size: 12px; color: #0284c7;">View Current File</a>
+                        </div>
+                        <label style="font-size: 12px; color: #dc2626; display: flex; align-items: center; gap: 4px; cursor: pointer;">
+                            <input type="checkbox" name="remove_media" value="1">
+                            Remove
+                        </label>
+                    </div>
+                    {% endif %}
+                    <label class="form-label"><span>Upload New File (To replace current file)</span></label>
+                    <input type="file" name="media_file" accept="video/*,image/*" class="form-control">
+                </div>
+
+                <!-- Section: Additional Media Files -->
+                <div class="section-divider">
+                    <span class="section-title">Additional Media Files (Photos / Videos)</span>
+                </div>
+
+                <div class="form-group form-full-width">
+                    {% if news.additional_media.all %}
+                    <div style="font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 10px;">
+                        Currently Attached Additional Files ({{ news.additional_media.count }}):
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; margin-bottom: 16px;">
+                        {% for extra in news.additional_media.all %}
+                        <div class="current-media-box" style="margin-bottom: 0;">
+                            {% if extra.is_image %}
+                                <img src="{{ extra.file.url }}" alt="Preview" style="width: 50px; height: 44px; object-fit: cover; border-radius: 4px; flex-shrink: 0;">
+                            {% else %}
+                                <div style="width: 44px; height: 40px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center; border-radius: 4px; flex-shrink: 0;">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                                </div>
+                            {% endif %}
+                            <div style="flex: 1; min-width: 0;">
+                                <div style="font-size: 12px; font-weight: 600; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ extra.file.name }}">{{ extra.file.name }}</div>
+                                <a href="{{ extra.file.url }}" target="_blank" style="font-size: 11px; color: #0284c7;">View File</a>
+                            </div>
+                            <label style="font-size: 12px; color: #dc2626; display: flex; align-items: center; gap: 4px; cursor: pointer;">
+                                <input type="checkbox" name="delete_media_ids" value="{{ extra.id }}">
+                                Delete
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <label class="form-label">
+                        <span>Upload More Media Files</span>
+                        <span class="type-help-badge">(Select one or multiple photos/videos)</span>
+                    </label>
+                    <input type="file" name="additional_media" accept="video/*,image/*" multiple class="form-control">
+                </div>
+
+                <!-- Section: Byte Interview -->
+                <div class="section-divider">
+                    <span class="section-title">Byte / Interview (Optional)</span>
+                </div>
+
+                <div class="form-group form-full-width">
+                    <label for="byte_interview" class="form-label">
+                        <span>Byte / Interview Notes</span>
+                    </label>
+                    <textarea 
+                        id="byte_interview" 
+                        name="byte_interview" 
+                        class="form-control" 
+                        style="min-height: 80px;"
+                    >{{ news.byte_interview|default:'' }}</textarea>
+                </div>
+
+                <div class="form-group form-full-width">
+                    {% if news.byte_media %}
+                    <div class="current-media-box">
+                        <div style="flex: 1; font-size: 13px;">Current Byte Clip: <a href="{{ news.byte_media.url }}" target="_blank" style="color: #0284c7;">{{ news.byte_media.name }}</a></div>
+                        <label style="font-size: 12px; color: #dc2626; display: flex; align-items: center; gap: 4px; cursor: pointer;">
+                            <input type="checkbox" name="remove_byte_media" value="1">
+                            Remove
+                        </label>
+                    </div>
+                    {% endif %}
+                    <label class="form-label"><span>Replace Byte Audio/Video Clip</span></label>
+                    <input type="file" name="byte_media" accept="audio/*,video/*" class="form-control">
+                </div>
+            </div>
+
+            <!-- Submit -->
+            <div class="form-actions">
+                <button type="submit" class="btn btn-submit-news">
+                    Update News Story
+                </button>
+                <a href="{% url 'news_list' %}" class="btn btn-cancel-news">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

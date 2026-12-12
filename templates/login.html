@@ -1,0 +1,1270 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Workstation Sign In — Nandi Live Broadcast System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap"
+        rel="stylesheet">
+
+    <style>
+        :root {
+            --page-bg: #e9eef5;
+            --card-bg: #ffffff;
+            --surface-soft: #f8fafc;
+            --border-light: #e2e8f0;
+            --border-input: #cbd5e1;
+            --text-dark: #0f172a;
+            --text-muted: #475569;
+            --text-subtle: #64748b;
+
+            /* Active Department Accent (dynamically updated by JS) */
+            --active-accent: #dc2626;
+            --active-accent-hover: #b91c1c;
+            --active-accent-soft: #fef2f2;
+            --active-accent-ring: rgba(220, 38, 38, 0.16);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--page-bg);
+            background-image:
+                radial-gradient(circle at 10% 10%, rgba(220, 38, 38, 0.09) 0%, transparent 36%),
+                radial-gradient(circle at 90% 90%, rgba(245, 158, 11, 0.10) 0%, transparent 38%),
+                linear-gradient(to right, rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+            color: var(--text-dark);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Master Architectural Frame */
+        .master-frame {
+            width: 100%;
+            max-width: 1160px;
+            background: var(--card-bg);
+            border: 1px solid #d5dfec;
+            border-radius: 24px;
+            box-shadow:
+                0 32px 70px -20px rgba(15, 23, 42, 0.22),
+                0 10px 26px -10px rgba(15, 23, 42, 0.08);
+            overflow: hidden;
+            animation: frameIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes frameIn {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Top Station Telemetry Ribbon */
+        .top-ribbon {
+            background: #090c14;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 10px 26px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            color: #e2e8f0;
+        }
+
+        .ribbon-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 11.5px;
+            font-weight: 700;
+            letter-spacing: 0.9px;
+            text-transform: uppercase;
+        }
+
+        .onair-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: rgba(220, 38, 38, 0.16);
+            border: 1px solid rgba(239, 68, 68, 0.38);
+            color: #fca5a5;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+        }
+
+        .onair-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #ef4444;
+            box-shadow: 0 0 10px #ef4444;
+            animation: pulseDot 1.7s infinite;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% {
+                transform: scale(0.95);
+                opacity: 0.85;
+            }
+            50% {
+                transform: scale(1.3);
+                opacity: 1;
+            }
+        }
+
+        .ribbon-network-name {
+            color: #94a3b8;
+            font-weight: 600;
+        }
+
+        .ribbon-right {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11.5px;
+            color: #cbd5e1;
+        }
+
+        .ribbon-status {
+            color: #34d399;
+            font-weight: 700;
+        }
+
+        /* Split Body */
+        .login-grid {
+            display: grid;
+            grid-template-columns: 43% 57%;
+        }
+
+        /* ==========================================
+           LEFT PANEL: NANDI LIVE STUDIO COMMAND
+           ========================================== */
+        .studio-panel {
+            background:
+                radial-gradient(circle at 18% 15%, rgba(220, 38, 38, 0.24) 0%, transparent 45%),
+                radial-gradient(circle at 85% 88%, rgba(245, 158, 11, 0.15) 0%, transparent 42%),
+                linear-gradient(165deg, #101625 0%, #090d16 100%);
+            color: #f8fafc;
+            padding: 34px 34px 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 24px;
+            position: relative;
+        }
+
+        /* Dark Studio Emblem Showcase so Yellow+Red Nandi Logo Pops Clearly */
+        .logo-showcase-card {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            padding: 18px 20px;
+            border-radius: 18px;
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, rgba(15, 23, 42, 0.85) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.08),
+                0 14px 30px -10px rgba(0, 0, 0, 0.55);
+        }
+
+        .logo-emblem-box {
+            background: #070a11;
+            border: 1px solid rgba(245, 158, 11, 0.28);
+            border-radius: 14px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 0 24px rgba(220, 38, 38, 0.18);
+        }
+
+        .logo-emblem-img {
+            height: 58px;
+            width: auto;
+            display: block;
+            object-fit: contain;
+        }
+
+        .logo-meta h2 {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+            color: #ffffff;
+            line-height: 1.15;
+        }
+
+        .logo-meta p {
+            font-size: 11.5px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #fbbf24;
+            margin-top: 4px;
+        }
+
+        .studio-headline h1 {
+            font-size: 26px;
+            font-weight: 800;
+            line-height: 1.24;
+            letter-spacing: -0.5px;
+            color: #ffffff;
+            margin-bottom: 10px;
+        }
+
+        .studio-headline h1 span {
+            background: linear-gradient(90deg, #f87171 0%, #fbbf24 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .studio-headline p {
+            font-size: 13.5px;
+            line-height: 1.62;
+            color: #94a3b8;
+        }
+
+        /* 2x2 Broadcast Capability Cards */
+        .station-modules {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .module-tile {
+            background: rgba(255, 255, 255, 0.035);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 13px;
+            padding: 12px 13px;
+        }
+
+        .module-code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            font-weight: 700;
+            color: #fbbf24;
+            letter-spacing: 0.7px;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .module-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #f8fafc;
+            margin-bottom: 2px;
+        }
+
+        .module-desc {
+            font-size: 11.5px;
+            color: #94a3b8;
+            line-height: 1.4;
+        }
+
+        .studio-footer {
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            padding-top: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11.5px;
+            color: #64748b;
+        }
+
+        .studio-footer strong {
+            color: #cbd5e1;
+        }
+
+        /* ==========================================
+           RIGHT PANEL: WORKSTATION AUTH SURFACE
+           ========================================== */
+        .auth-panel {
+            padding: 36px 42px;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .auth-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .auth-header h2 {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--text-dark);
+            letter-spacing: -0.4px;
+            margin-bottom: 4px;
+        }
+
+        .auth-header p {
+            font-size: 13.5px;
+            color: var(--text-subtle);
+        }
+
+        .active-portal-badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--active-accent);
+            background: var(--active-accent-soft);
+            border: 1px solid var(--active-accent-ring);
+            padding: 5px 11px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        /* 9-Department Selector Grid */
+        .dept-section {
+            margin-bottom: 18px;
+        }
+
+        .dept-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-subtle);
+            margin-bottom: 9px;
+        }
+
+        .dept-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 9px;
+        }
+
+        .dept-btn {
+            background: var(--surface-soft);
+            border: 1.5px solid var(--border-light);
+            border-radius: 12px;
+            padding: 10px 10px;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #334155;
+            text-align: left;
+            transition: all 0.16s ease;
+        }
+
+        .dept-btn:hover {
+            background: #ffffff;
+            border-color: #cbd5e1;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.05);
+        }
+
+        .dept-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: #475569;
+            transition: all 0.16s ease;
+        }
+
+        .dept-icon svg {
+            width: 15px;
+            height: 15px;
+        }
+
+        .dept-name {
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .dept-btn.active {
+            background: var(--active-accent-soft);
+            border-color: var(--active-accent);
+            color: var(--text-dark);
+            font-weight: 700;
+            box-shadow: 0 0 0 3px var(--active-accent-ring);
+        }
+
+        .dept-btn.active .dept-icon {
+            background: var(--active-accent);
+            border-color: var(--active-accent);
+            color: #ffffff;
+        }
+
+        /* Station Banner */
+        .station-banner {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: 11px;
+            background: var(--active-accent-soft);
+            border: 1px solid var(--active-accent-ring);
+            margin-bottom: 18px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .station-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--active-accent);
+            flex-shrink: 0;
+        }
+
+        /* Error Alert */
+        .error-alert {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 14px;
+            border-radius: 11px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #b91c1c;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            animation: shakeAlert 0.28s ease;
+        }
+
+        .error-alert.visible {
+            display: flex;
+        }
+
+        .error-alert svg {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+
+        @keyframes shakeAlert {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+
+        /* Inputs */
+        .form-field {
+            margin-bottom: 15px;
+        }
+
+        .field-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .field-label {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #334155;
+        }
+
+        .caps-badge {
+            display: none;
+            font-size: 11px;
+            font-weight: 700;
+            color: #b45309;
+            background: #fef3c7;
+            border: 1px solid #fde68a;
+            padding: 1px 7px;
+            border-radius: 999px;
+        }
+
+        .caps-badge.show {
+            display: inline-block;
+        }
+
+        .input-box {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 14px;
+            width: 17px;
+            height: 17px;
+            color: #64748b;
+            pointer-events: none;
+            transition: color 0.15s ease;
+        }
+
+        .field-input {
+            width: 100%;
+            height: 48px;
+            padding: 10px 44px 10px 42px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-dark);
+            background: var(--surface-soft);
+            border: 1.5px solid var(--border-input);
+            border-radius: 12px;
+            outline: none;
+            transition: all 0.16s ease;
+        }
+
+        .field-input::placeholder {
+            color: #94a3b8;
+        }
+
+        .field-input:focus {
+            background: #ffffff;
+            border-color: var(--active-accent);
+            box-shadow: 0 0 0 4px var(--active-accent-ring);
+        }
+
+        .input-box:focus-within .input-icon {
+            color: var(--active-accent);
+        }
+
+        .field-input:-webkit-autofill,
+        .field-input:-webkit-autofill:hover,
+        .field-input:-webkit-autofill:focus {
+            -webkit-text-fill-color: var(--text-dark);
+            -webkit-box-shadow: 0 0 0 1000px #f8fafc inset;
+            transition: background-color 5000s ease-in-out 0s;
+        }
+
+        .eye-btn {
+            position: absolute;
+            right: 10px;
+            background: transparent;
+            border: none;
+            color: #64748b;
+            padding: 7px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .eye-btn:hover {
+            background: #e2e8f0;
+            color: var(--text-dark);
+        }
+
+        .eye-btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .submit-cta {
+            width: 100%;
+            height: 50px;
+            margin-top: 8px;
+            border: none;
+            border-radius: 12px;
+            background: var(--active-accent);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 14.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 10px 22px -8px var(--active-accent);
+            transition: all 0.18s ease;
+        }
+
+        .submit-cta:hover {
+            background: var(--active-accent-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 14px 26px -8px var(--active-accent);
+        }
+
+        .submit-cta:active {
+            transform: scale(0.99);
+        }
+
+        .submit-cta svg {
+            width: 17px;
+            height: 17px;
+            transition: transform 0.18s ease;
+        }
+
+        .submit-cta:hover svg {
+            transform: translateX(3px);
+        }
+
+        .auth-bottom-note {
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 11.5px;
+            color: var(--text-subtle);
+        }
+
+        .security-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .security-tag svg {
+            width: 14px;
+            height: 14px;
+            color: #10b981;
+        }
+
+        /* ==========================================
+           RESPONSIVE BREAKPOINTS
+           ========================================== */
+        @media (max-width: 960px) {
+            .master-frame {
+                max-width: 620px;
+            }
+
+            .login-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .studio-panel {
+                padding: 24px 24px 20px;
+                gap: 16px;
+            }
+
+            .station-modules,
+            .studio-headline p,
+            .studio-footer {
+                display: none;
+            }
+
+            .studio-headline h1 {
+                font-size: 20px;
+                margin-bottom: 0;
+            }
+
+            .auth-panel {
+                padding: 28px 24px;
+            }
+        }
+
+        @media (max-width: 540px) {
+            body {
+                padding: 10px;
+            }
+
+            .master-frame {
+                border-radius: 18px;
+            }
+
+            .top-ribbon {
+                padding: 10px 16px;
+            }
+
+            .ribbon-network-name,
+            .ribbon-status {
+                display: none;
+            }
+
+            .studio-panel {
+                padding: 18px 16px;
+            }
+
+            .logo-showcase-card {
+                padding: 12px 14px;
+                gap: 12px;
+            }
+
+            .logo-emblem-img {
+                height: 44px;
+            }
+
+            .auth-panel {
+                padding: 22px 16px;
+            }
+
+            .dept-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .auth-bottom-note {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="master-frame">
+        <!-- Top Broadcast Ribbon -->
+        <div class="top-ribbon">
+            <div class="ribbon-left">
+                <span class="onair-pill">
+                    <span class="onair-dot"></span>
+                    ON AIR
+                </span>
+                <span class="ribbon-network-name">Nandi Live Broadcast Operations</span>
+            </div>
+            <div class="ribbon-right">
+                <span class="ribbon-status">&bull; SYSTEM READY</span>
+                <span id="studioClock">--:--:-- IST</span>
+            </div>
+        </div>
+
+        <div class="login-grid">
+            <!-- ============================================== -->
+            <!-- LEFT: NANDI LIVE STUDIO COMMAND                -->
+            <!-- ============================================== -->
+            <aside class="studio-panel">
+                <div style="display: flex; flex-direction: column; gap: 22px;">
+                    <!-- High-Contrast Dark Studio Logo Card -->
+                    <div class="logo-showcase-card">
+                        <div class="logo-emblem-box">
+                            <img src="{% static 'images/nandi.png' %}" alt="Nandi Live Logo" class="logo-emblem-img">
+                        </div>
+                        <div class="logo-meta">
+                            <h2>Nandi Live</h2>
+                            <p>24x7 News Network</p>
+                        </div>
+                    </div>
+
+                    <div class="studio-headline">
+                        <h1>Unified <span>Newsroom &amp; Broadcast</span> Suite</h1>
+                        <p>
+                            Seamless coordination from ground field reporting and copy desk verification to studio
+                            graphics, voice-over, and live RTMP streaming.
+                        </p>
+                    </div>
+
+                    <div class="station-modules">
+                        <div class="module-tile">
+                            <div class="module-code">01 / INGEST</div>
+                            <div class="module-title">Field &amp; Input</div>
+                            <div class="module-desc">Live camera feed &amp; story dispatch</div>
+                        </div>
+                        <div class="module-tile">
+                            <div class="module-code">02 / DESK</div>
+                            <div class="module-title">Editorial &amp; Copy</div>
+                            <div class="module-desc">Script checks &amp; prompter cues</div>
+                        </div>
+                        <div class="module-tile">
+                            <div class="module-code">03 / STUDIO</div>
+                            <div class="module-title">Visual &amp; Audio</div>
+                            <div class="module-desc">Graphics, voice-over &amp; cut</div>
+                        </div>
+                        <div class="module-tile">
+                            <div class="module-code">04 / LIVE</div>
+                            <div class="module-title">Master Control</div>
+                            <div class="module-desc">YouTube &amp; Facebook RTMP</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="studio-footer">
+                    <span><strong>Nandi Live</strong> Newsroom Engine</span>
+                    <span>9 Connected Desks</span>
+                </div>
+            </aside>
+
+            <!-- ============================================== -->
+            <!-- RIGHT: WORKSTATION LOGIN                       -->
+            <!-- ============================================== -->
+            <section class="auth-panel">
+                <div class="auth-header">
+                    <div>
+                        <h2>Workstation Sign In</h2>
+                        <p>Select your assigned department to continue</p>
+                    </div>
+                    <span class="active-portal-badge" id="activePortalBadge">Admin Portal</span>
+                </div>
+
+                <!-- 9 Department Selector Cards -->
+                <div class="dept-section">
+                    <div class="dept-label">
+                        <span>Select Department</span>
+                        <span>9 Portals</span>
+                    </div>
+                    <div class="dept-grid" role="tablist" aria-label="Department Role Selector">
+                        <button type="button" class="dept-btn" data-role="admin" onclick="selectDepartment('admin')">
+                            <span class="dept-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                                </svg>
+                            </span>
+                            <span class="dept-name">Admin</span>
+                        </button>
+
+                        <button type="button" class="dept-btn" data-role="reporter" onclick="selectDepartment('reporter')">
+                            <span class="dept-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="12" cy="7" r="4"></circle>
+                                </svg>
+                            </span>
+                            <span class="dept-name">Reporter</span>
+                        </button>
+
+                        <button type="button" class="dept-btn" data-role="desk" onclick="selectDepartment('desk')">
+                            <span class="dept-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                                    <line x1="8" y1="21" x2="16" y2="21"></line>
+                                    <line x1="12" y1="17" x2="12" y2="21"></line>
+                                </svg>
+                            </span>
+                            <span class="dept-name">Desk</span>
+                        </button>
+
+                        <button type="button" class="dept-btn" data-role="social_media" onclick="selectDepartment('social_media')">
+                            <span class="dept-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="18" cy="5" r="3"></circle>
+                                    <circle cx="6" cy="12" r="3"></circle>
+                                    <circle cx="18" cy="19" r="3"></circle>
+                                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                                </svg>
+                            </span>
+                            <span class="dept-name">Social Media</span>
+                        </button>
+
+                        <button type="button" class="dept-btn" data-role="graphic_designer" onclick="selectDepartment('graphic_designer')">
+                            <span class="dept-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.5-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-5.5-4.5-10-10-10z"></path>
+                                    <circle cx="7.5" cy="11.5" r="1.3"></circle>
+                                    <circle cx="9.5" cy="7.5" r="1.3"></circle>
+                                    <circle cx="14.5" cy="7.5" r="1.3"></circle>
+                                </svg>
+                            </span>
+                            <span class="dept-name">Designer</span>
+                        </button>
+
+                        <button type="button" class="dept-btn" data-role="input" onclick="selectDepartment('input')">
+                            <span class="dept-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                    <polyline points="14 2 14 8 20 8"></polyline>
+                                    <line x1="12" y1="18" x2="12" y2="12"></line>
+                                    <line x1="9" y1="15" x2="15" y2="15"></line>
+                                </svg>
+                            </span>
+                            <span class="dept-name">Input Desk</span>
+                        </button>
+
+                        <button type="button" class="dept-btn" data-role="voice_over" onclick="selectDepartment('voice_over')">
+                            <span class="dept-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                                    <line x1="12" y1="19" x2="12" y2="23"></line>
+                                    <line x1="8" y1="23" x2="16" y2="23"></line>
+                                </svg>
+                            </span>
+                            <span class="dept-name">Voice Over</span>
+                        </button>
+
+                        <button type="button" class="dept-btn" data-role="copy_editor" onclick="selectDepartment('copy_editor')">
+                            <span class="dept-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                </svg>
+                            </span>
+                            <span class="dept-name">Copy Editor</span>
+                        </button>
+
+                        <button type="button" class="dept-btn" data-role="visual_editor" onclick="selectDepartment('visual_editor')">
+                            <span class="dept-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polygon points="23 7 16 12 23 17 23 7"></polygon>
+                                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                                </svg>
+                            </span>
+                            <span class="dept-name">Visual Editor</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Active Role Info Bar -->
+                <div class="station-banner">
+                    <span class="station-dot"></span>
+                    <span id="stationBannerText">Administrative &amp; Editorial Control Portal</span>
+                </div>
+
+                <!-- Role-specific Error Messages -->
+                <div id="roleErrorBox" class="error-alert" role="alert">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                    <span id="roleErrorText"></span>
+                </div>
+
+                <!-- Unified Workstation Login Form -->
+                <form method="POST" action="{% url 'login_home' %}" id="workstationLoginForm" novalidate>
+                    {% csrf_token %}
+                    <input type="hidden" name="login_type" id="loginTypeInput" value="{{ active_tab|default:'admin' }}">
+
+                    <div class="form-field">
+                        <div class="field-header">
+                            <label for="identityInput" class="field-label" id="identityLabel">Email or Username</label>
+                        </div>
+                        <div class="input-box">
+                            <svg class="input-icon" id="identityIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                                <polyline points="22,6 12,13 2,6"></polyline>
+                            </svg>
+                            <input type="text" id="identityInput" name="email" class="field-input"
+                                placeholder="admin@nandilive.com" required autocomplete="username">
+                        </div>
+                    </div>
+
+                    <div class="form-field">
+                        <div class="field-header">
+                            <label for="passwordInput" class="field-label">Password</label>
+                            <span class="caps-badge" id="capsLockBadge">Caps Lock ON</span>
+                        </div>
+                        <div class="input-box">
+                            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                            <input type="password" id="passwordInput" name="password" class="field-input"
+                                placeholder="Enter your password" required autocomplete="current-password">
+                            <button type="button" class="eye-btn" id="togglePasswordBtn" onclick="togglePasswordVisibility()" title="Show / Hide Password">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="submit-cta">
+                        <span id="submitBtnText">Sign In to Admin Station</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                        </svg>
+                    </button>
+                </form>
+
+                <div class="auth-bottom-note">
+                    <span class="security-tag">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        </svg>
+                        Encrypted Newsroom Session
+                    </span>
+                    <span>Need access? Contact Nandi Live Admin</span>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const ROLE_ERRORS = {
+            admin: "{{ admin_error|default:''|escapejs }}",
+            reporter: "{{ reporter_error|default:''|escapejs }}",
+            desk: "{{ desk_error|default:''|escapejs }}",
+            social_media: "{{ social_media_error|default:''|escapejs }}",
+            graphic_designer: "{{ graphic_designer_error|default:''|escapejs }}",
+            input: "{{ input_error|default:''|escapejs }}",
+            voice_over: "{{ voice_over_error|default:''|escapejs }}",
+            copy_editor: "{{ copy_editor_error|default:''|escapejs }}",
+            visual_editor: "{{ visual_editor_error|default:''|escapejs }}"
+        };
+
+        const ROLE_CONFIG = {
+            admin: {
+                badge: "Admin Portal",
+                banner: "Administrative & Editorial Control Portal",
+                label: "Email or Username",
+                fieldName: "email",
+                inputType: "text",
+                autocomplete: "username",
+                placeholder: "admin@nandilive.com",
+                cta: "Sign In to Admin Station",
+                accent: "#dc2626",
+                accentHover: "#b91c1c",
+                accentSoft: "#fef2f2",
+                accentRing: "rgba(220, 38, 38, 0.16)",
+                isMailIcon: true
+            },
+            reporter: {
+                badge: "Reporter Portal",
+                banner: "Field Reporter Portal (Phone Number or Reporter ID)",
+                label: "Phone Number or Reporter ID",
+                fieldName: "phone",
+                inputType: "text",
+                autocomplete: "username",
+                placeholder: "e.g. 9876543210 or NL_1001",
+                cta: "Sign In as Reporter",
+                accent: "#0284c7",
+                accentHover: "#0369a1",
+                accentSoft: "#f0f9ff",
+                accentRing: "rgba(2, 132, 199, 0.16)",
+                isMailIcon: false
+            },
+            desk: {
+                badge: "Desk Portal",
+                banner: "Desk Staff Portal (Phone Number or Email & Password)",
+                label: "Registered Phone Number",
+                fieldName: "phone",
+                inputType: "tel",
+                autocomplete: "tel",
+                placeholder: "e.g. 9876543210",
+                cta: "Sign In as Desk Staff",
+                accent: "#059669",
+                accentHover: "#047857",
+                accentSoft: "#ecfdf5",
+                accentRing: "rgba(5, 150, 105, 0.16)",
+                isMailIcon: false
+            },
+            social_media: {
+                badge: "Social Media",
+                banner: "Social Media & Live Control Distribution Desk",
+                label: "Phone Number",
+                fieldName: "phone",
+                inputType: "tel",
+                autocomplete: "tel",
+                placeholder: "e.g. 9876543210",
+                cta: "Sign In as Social Media Team",
+                accent: "#4f46e5",
+                accentHover: "#4338ca",
+                accentSoft: "#eef2ff",
+                accentRing: "rgba(79, 70, 229, 0.16)",
+                isMailIcon: false
+            },
+            graphic_designer: {
+                badge: "Designer Desk",
+                banner: "Graphics & Visual Assets Creative Desk",
+                label: "Phone Number",
+                fieldName: "phone",
+                inputType: "tel",
+                autocomplete: "tel",
+                placeholder: "e.g. 9876543210",
+                cta: "Sign In as Graphic Designer",
+                accent: "#db2777",
+                accentHover: "#be185d",
+                accentSoft: "#fdf2f8",
+                accentRing: "rgba(219, 39, 119, 0.16)",
+                isMailIcon: false
+            },
+            input: {
+                badge: "Input Desk",
+                banner: "Input Desk (News Ingest & Story Verification)",
+                label: "Phone Number",
+                fieldName: "phone",
+                inputType: "tel",
+                autocomplete: "tel",
+                placeholder: "e.g. 9876543210",
+                cta: "Sign In as Input Desk",
+                accent: "#0891b2",
+                accentHover: "#0e7490",
+                accentSoft: "#ecfeff",
+                accentRing: "rgba(8, 145, 178, 0.16)",
+                isMailIcon: false
+            },
+            voice_over: {
+                badge: "Voice Over",
+                banner: "Voice-Over & Audio Broadcast Booth",
+                label: "Phone Number",
+                fieldName: "phone",
+                inputType: "tel",
+                autocomplete: "tel",
+                placeholder: "e.g. 9876543210",
+                cta: "Sign In as Voice Over Artist",
+                accent: "#7c3aed",
+                accentHover: "#6d28d9",
+                accentSoft: "#f5f3ff",
+                accentRing: "rgba(124, 58, 237, 0.16)",
+                isMailIcon: false
+            },
+            copy_editor: {
+                badge: "Copy Editor",
+                banner: "Copy Editor & Script Verification Desk",
+                label: "Phone Number",
+                fieldName: "phone",
+                inputType: "tel",
+                autocomplete: "tel",
+                placeholder: "e.g. 9876543210",
+                cta: "Sign In as Copy Editor",
+                accent: "#d97706",
+                accentHover: "#b45309",
+                accentSoft: "#fffbeb",
+                accentRing: "rgba(217, 119, 6, 0.18)",
+                isMailIcon: false
+            },
+            visual_editor: {
+                badge: "Visual Editor",
+                banner: "Visual Editor & Video Production Suite",
+                label: "Phone Number",
+                fieldName: "phone",
+                inputType: "tel",
+                autocomplete: "tel",
+                placeholder: "e.g. 9876543210",
+                cta: "Sign In as Visual Editor",
+                accent: "#2563eb",
+                accentHover: "#1d4ed8",
+                accentSoft: "#eff6ff",
+                accentRing: "rgba(37, 99, 235, 0.16)",
+                isMailIcon: false
+            }
+        };
+
+        const MAIL_ICON_SVG = '<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline>';
+        const PHONE_ICON_SVG = '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>';
+
+        function selectDepartment(roleKey, shouldFocus = true) {
+            const cfg = ROLE_CONFIG[roleKey] || ROLE_CONFIG.admin;
+            const resolvedRole = ROLE_CONFIG[roleKey] ? roleKey : 'admin';
+
+            document.querySelectorAll('.dept-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.role === resolvedRole);
+            });
+
+            const root = document.documentElement;
+            root.style.setProperty('--active-accent', cfg.accent);
+            root.style.setProperty('--active-accent-hover', cfg.accentHover);
+            root.style.setProperty('--active-accent-soft', cfg.accentSoft);
+            root.style.setProperty('--active-accent-ring', cfg.accentRing);
+
+            document.getElementById('loginTypeInput').value = resolvedRole;
+            document.getElementById('activePortalBadge').textContent = cfg.badge;
+            document.getElementById('stationBannerText').textContent = cfg.banner;
+            document.getElementById('identityLabel').textContent = cfg.label;
+            document.getElementById('submitBtnText').textContent = cfg.cta;
+
+            const idInput = document.getElementById('identityInput');
+            idInput.name = cfg.fieldName;
+            idInput.type = cfg.inputType;
+            idInput.placeholder = cfg.placeholder;
+            idInput.setAttribute('autocomplete', cfg.autocomplete);
+
+            const idIcon = document.getElementById('identityIcon');
+            idIcon.innerHTML = cfg.isMailIcon ? MAIL_ICON_SVG : PHONE_ICON_SVG;
+
+            const errMsg = ROLE_ERRORS[resolvedRole];
+            const errBox = document.getElementById('roleErrorBox');
+            const errText = document.getElementById('roleErrorText');
+            if (errMsg) {
+                errText.textContent = errMsg;
+                errBox.classList.add('visible');
+            } else {
+                errBox.classList.remove('visible');
+                errText.textContent = '';
+            }
+
+            if (shouldFocus) {
+                setTimeout(() => idInput.focus(), 60);
+            }
+        }
+
+        function togglePasswordVisibility() {
+            const pw = document.getElementById('passwordInput');
+            const btn = document.getElementById('togglePasswordBtn');
+            if (!pw || !btn) return;
+
+            if (pw.type === 'password') {
+                pw.type = 'text';
+                btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+            } else {
+                pw.type = 'password';
+                btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+            }
+        }
+
+        const passwordEl = document.getElementById('passwordInput');
+        const capsEl = document.getElementById('capsLockBadge');
+        if (passwordEl && capsEl) {
+            ['keyup', 'keydown'].forEach(evt => {
+                passwordEl.addEventListener(evt, e => {
+                    if (e.getModifierState && e.getModifierState('CapsLock')) {
+                        capsEl.classList.add('show');
+                    } else {
+                        capsEl.classList.remove('show');
+                    }
+                });
+            });
+            passwordEl.addEventListener('blur', () => capsEl.classList.remove('show'));
+        }
+
+        function updateStudioClock() {
+            const el = document.getElementById('studioClock');
+            if (!el) return;
+            try {
+                const now = new Date();
+                const ist = now.toLocaleTimeString('en-IN', {
+                    timeZone: 'Asia/Kolkata',
+                    hour12: false,
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+                el.textContent = ist + ' IST';
+            } catch (e) {
+                el.textContent = 'LIVE IST';
+            }
+        }
+        updateStudioClock();
+        setInterval(updateStudioClock, 1000);
+
+        const initialRole = "{{ active_tab|default:'admin'|escapejs }}";
+        selectDepartment(initialRole, false);
+    </script>
+</body>
+
+</html>

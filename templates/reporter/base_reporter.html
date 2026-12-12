@@ -1,0 +1,837 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Nandi Live Reporter Portal{% endblock %}</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Oriya:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --reporter-navy: #0f172a;
+            --reporter-sidebar: #090e1a;
+            --reporter-hover: #1e293b;
+            --reporter-active: #1e293b;
+            --reporter-blue: #0284c7;
+            --reporter-blue-hover: #0369a1;
+            --reporter-blue-light: #e0f2fe;
+            --news-red: #dc2626;
+            --bg-light: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --text-light: #94a3b8;
+            --border-color: #e2e8f0;
+            --border-light: #f1f5f9;
+            --sidebar-width: 260px;
+            --header-height: 64px;
+            --success-color: #16a34a;
+            --success-light: #dcfce7;
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Noto Sans Oriya', 'Nirmala UI', 'Kalinga', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            font-size: 14px;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            width: 100%;
+            min-height: 100vh;
+            min-width: 0;
+            overflow-x: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--reporter-sidebar);
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 1000;
+            transition: transform 0.25s ease-in-out;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .sidebar-brand {
+            height: var(--header-height);
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            gap: 10px;
+            text-decoration: none;
+        }
+
+        .sidebar-logo-img {
+            height: 38px;
+            max-width: 150px;
+            width: auto;
+            object-fit: contain;
+            filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.4));
+            transition: transform 0.2s ease;
+        }
+
+        .sidebar-logo-img:hover {
+            transform: scale(1.03);
+        }
+
+        .brand-logo-badge {
+            background-color: var(--reporter-blue);
+            color: #ffffff;
+            width: 32px;
+            height: 32px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 18px;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.4);
+        }
+
+        .brand-text {
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+
+        .brand-text span {
+            color: var(--reporter-blue);
+        }
+
+        .press-pill {
+            margin-left: auto;
+            background-color: rgba(2, 132, 199, 0.2);
+            color: #7dd3fc;
+            border: 1px solid rgba(2, 132, 199, 0.35);
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 4px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .reporter-mini-profile {
+            padding: 18px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .reporter-avatar-img {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--reporter-blue);
+        }
+
+        .reporter-avatar-fallback {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background-color: var(--reporter-blue);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .reporter-meta-name {
+            font-weight: 700;
+            color: #ffffff;
+            font-size: 13px;
+            max-width: 140px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .reporter-meta-district {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+
+        .sidebar-nav {
+            padding: 16px 14px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: var(--radius-md);
+            color: var(--text-light);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 14px;
+            transition: all 0.15s ease;
+            position: relative;
+        }
+
+        .nav-item:hover {
+            background-color: var(--reporter-hover);
+            color: #ffffff;
+        }
+
+        .nav-item.active {
+            background-color: var(--reporter-active);
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .nav-item.active::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 6px;
+            bottom: 6px;
+            width: 4px;
+            background-color: var(--reporter-blue);
+            border-radius: 0 4px 4px 0;
+        }
+
+        .nav-item svg {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+
+        /* Nav Dropdown / Submenu Styles */
+        .nav-dropdown {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .nav-dropdown-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            cursor: pointer;
+            border: none;
+            background: none;
+            text-align: left;
+        }
+
+        .nav-dropdown-toggle .dropdown-arrow {
+            width: 14px;
+            height: 14px;
+            transition: transform 0.2s ease;
+            opacity: 0.7;
+        }
+
+        .nav-dropdown.open .dropdown-arrow {
+            transform: rotate(180deg);
+            opacity: 1;
+        }
+
+        .nav-submenu {
+            display: none;
+            flex-direction: column;
+            gap: 2px;
+            padding-left: 28px;
+            margin-top: 2px;
+            position: relative;
+        }
+
+        .nav-submenu::before {
+            content: "";
+            position: absolute;
+            left: 20px;
+            top: 4px;
+            bottom: 4px;
+            width: 2px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 1px;
+        }
+
+        .nav-dropdown.open .nav-submenu {
+            display: flex;
+        }
+
+        .sub-nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            border-radius: var(--radius-sm);
+            color: var(--text-light);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.15s ease;
+        }
+
+        .sub-nav-item:hover {
+            background-color: var(--reporter-hover);
+            color: #ffffff;
+        }
+
+        .sub-nav-item.active {
+            color: var(--reporter-blue);
+            background-color: rgba(2, 132, 199, 0.15);
+            font-weight: 600;
+        }
+
+        .sub-nav-item svg {
+            width: 14px;
+            height: 14px;
+            flex-shrink: 0;
+            opacity: 0.8;
+        }
+
+        .sidebar-footer {
+            padding: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* Main Workspace */
+        .main-wrapper {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            min-width: 0;
+        }
+
+        /* Top Header */
+        .top-header {
+            height: var(--header-height);
+            background-color: #ffffff;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 28px;
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .mobile-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--text-main);
+            cursor: pointer;
+            padding: 6px;
+            border-radius: var(--radius-sm);
+        }
+
+        .header-page-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--reporter-navy);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .reporter-header-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            background-color: var(--reporter-blue-light);
+            color: var(--reporter-blue);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .page-content {
+            padding: 28px;
+            flex: 1;
+        }
+
+        /* Common Cards */
+        .card {
+            background-color: var(--card-bg);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--reporter-navy);
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 8px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: var(--radius-md);
+            border: 1px solid transparent;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.15s ease;
+        }
+
+        .btn-primary {
+            background-color: var(--reporter-blue);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--reporter-blue-hover);
+        }
+
+        .btn-secondary {
+            background-color: #ffffff;
+            color: var(--text-main);
+            border-color: var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background-color: #f1f5f9;
+        }
+
+        .btn-sm {
+            padding: 4px 10px;
+            font-size: 12px;
+            border-radius: var(--radius-sm);
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 8px;
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-active {
+            background-color: var(--success-light);
+            color: var(--success-color);
+        }
+
+        /* Overlay */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(2px);
+            z-index: 999;
+        }
+
+        .sidebar-close-btn {
+            display: none;
+            background: none;
+            border: none;
+            color: #94a3b8;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: var(--radius-sm);
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s ease;
+        }
+
+        .sidebar-close-btn:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        @media (max-width: 900px) {
+            .sidebar {
+                transform: translateX(-100%);
+                width: min(280px, 82vw);
+                z-index: 1000;
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .sidebar-overlay.open {
+                display: block;
+            }
+
+            .sidebar-close-btn {
+                display: flex;
+            }
+
+            .main-wrapper {
+                margin-left: 0;
+                width: 100%;
+                min-width: 0;
+            }
+
+            .mobile-toggle {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 36px;
+                height: 36px;
+                border-radius: 6px;
+                background: #f1f5f9;
+                color: var(--reporter-navy);
+            }
+
+            .mobile-toggle:hover {
+                background: #e2e8f0;
+            }
+
+            .page-content {
+                padding: 16px;
+            }
+
+            .top-header {
+                padding: 0 16px;
+            }
+        }
+
+        @media (max-width: 576px) {
+            :root {
+                --header-height: 56px;
+            }
+
+            .top-header {
+                padding: 0 12px;
+                gap: 8px;
+            }
+
+            .header-left {
+                gap: 8px;
+                min-width: 0;
+                flex: 1;
+            }
+
+            .header-page-title {
+                font-size: 15px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .header-right {
+                flex-shrink: 0;
+            }
+
+            .reporter-header-tag {
+                padding: 3px 8px;
+                font-size: 11px;
+                gap: 4px;
+            }
+
+            .reporter-header-tag span {
+                max-width: 95px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .page-content {
+                padding: 12px 10px;
+            }
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Reporter Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-right: 12px;">
+                <a href="{% url 'reporter_dashboard' %}" class="sidebar-brand" style="border-bottom: none; flex: 1;">
+                    <img src="{% static 'images/nandi.png' %}" alt="Nandi Live Logo" class="sidebar-logo-img">
+                    <div class="press-pill">Reporter</div>
+                </a>
+                <button type="button" class="sidebar-close-btn" onclick="toggleSidebar()" aria-label="Close Sidebar">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Reporter Profile Snippet -->
+            <div class="reporter-mini-profile">
+                {% if request.user.reporter_profile.profile_image %}
+                <img src="{{ request.user.reporter_profile.profile_image.url }}"
+                    alt="{{ request.user.reporter_profile.name }}" class="reporter-avatar-img">
+                {% else %}
+                <div class="reporter-avatar-fallback">
+                    {{ request.user.reporter_profile.name|slice:":1"|upper }}
+                </div>
+                {% endif %}
+                <div>
+                    <div class="reporter-meta-name">{{ request.user.reporter_profile.name }}</div>
+                    <div class="reporter-meta-district">{{ request.user.reporter_profile.district }} Bureau</div>
+                </div>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="sidebar-nav">
+                <a href="{% url 'reporter_dashboard' %}"
+                    class="nav-item {% if active_page == 'reporter_dashboard' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <rect x="3" y="3" width="7" height="9"></rect>
+                        <rect x="14" y="3" width="7" height="5"></rect>
+                        <rect x="14" y="12" width="7" height="9"></rect>
+                        <rect x="3" y="16" width="7" height="5"></rect>
+                    </svg>
+                    Dashboard
+                </a>
+
+                <!-- News Dropdown with 2 Sub-Buttons (Add News & News List) -->
+                <div class="nav-dropdown {% if active_page == 'news_add' or active_page == 'news_list' or active_page == 'news_view' or active_page == 'news_edit' %}open{% endif %}"
+                    id="newsDropdown">
+                    <button type="button"
+                        class="nav-item nav-dropdown-toggle {% if active_page == 'news_add' or active_page == 'news_list' or active_page == 'news_view' or active_page == 'news_edit' %}active{% endif %}"
+                        onclick="toggleNewsDropdown()">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M19 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1"></path>
+                                <path d="M18 2h4v18h-4"></path>
+                                <path d="M7 8h6"></path>
+                                <path d="M7 12h8"></path>
+                                <path d="M7 16h5"></path>
+                            </svg>
+                            <span>News</span>
+                        </div>
+                        <svg class="dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </button>
+
+                    <div class="nav-submenu">
+                        <!-- Sub-Button 1: Add News -->
+                        <a href="{% url 'news_add' %}"
+                            class="sub-nav-item {% if active_page == 'news_add' %}active{% endif %}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                            </svg>
+                            <span>Add News</span>
+                        </a>
+
+                        <!-- Sub-Button 2: News List -->
+                        <a href="{% url 'news_list' %}"
+                            class="sub-nav-item {% if active_page == 'news_list' or active_page == 'news_view' or active_page == 'news_edit' %}active{% endif %}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="8" y1="6" x2="21" y2="6"></line>
+                                <line x1="8" y1="12" x2="21" y2="12"></line>
+                                <line x1="8" y1="18" x2="21" y2="18"></line>
+                                <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                                <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                                <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                            </svg>
+                            <span>News List</span>
+                        </a>
+                    </div>
+                </div>
+
+                <a href="{% url 'reporter_live' %}"
+                    class="nav-item {% if active_page == 'reporter_live' %}active{% endif %}"
+                    style="{% if active_page != 'reporter_live' %}color: #fb7185;{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <polygon points="23 7 16 12 23 17 23 7"></polygon>
+                        <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                    </svg>
+                    <span style="font-weight: 700;">🔴 Go Live (Studio)</span>
+                </a>
+
+                <a href="{% url 'reporter_teleprompter' %}"
+                    class="nav-item {% if active_page == 'reporter_teleprompter' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                        <line x1="8" y1="21" x2="16" y2="21"></line>
+                        <line x1="12" y1="17" x2="12" y2="21"></line>
+                        <line x1="6" y1="8" x2="18" y2="8"></line>
+                        <line x1="6" y1="12" x2="14" y2="12"></line>
+                    </svg>
+                    <span style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+                        <span>Teleprompter</span>
+                        {% if unread_prompter_count %}
+                        <span
+                            style="background-color: #ef4444; color: #ffffff; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 9999px; line-height: 1;">{{ unread_prompter_count }}</span>
+                        {% endif %}
+                    </span>
+                </a>
+
+                <a href="{% url 'reporter_chat_desk' %}"
+                    class="nav-item {% if active_page == 'reporter_chat_desk' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    <span style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+                        <span>Chat with Desk</span>
+                        {% if reporter_unread_chat_count %}
+                        <span
+                            style="background-color: #ef4444; color: #ffffff; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 9999px; line-height: 1;">{{ reporter_unread_chat_count }}</span>
+                        {% endif %}
+                    </span>
+                </a>
+
+                <a href="{% url 'reporter_profile' %}"
+                    class="nav-item {% if active_page == 'reporter_profile' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    My Press ID &amp; Profile
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{% url 'reporter_logout' %}" class="nav-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
+                    Sign Out
+                </a>
+            </div>
+        </aside>
+
+        <!-- Overlay -->
+        <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+        <!-- Main Content -->
+        <div class="main-wrapper">
+            <header class="top-header">
+                <div class="header-left">
+                    <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle Sidebar">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                    </button>
+                    <h1 class="header-page-title">{% block page_title %}Reporter Portal{% endblock %}</h1>
+                </div>
+
+                <div class="header-right">
+                    <div class="reporter-header-tag">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polygon points="10 8 16 12 10 16 10 8"></polygon>
+                        </svg>
+                        <span>{{ request.user.reporter_profile.district }} Reporter</span>
+                    </div>
+                </div>
+            </header>
+
+            <main class="page-content">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('open');
+        }
+
+        function toggleNewsDropdown() {
+            const dropdown = document.getElementById('newsDropdown');
+            if (dropdown) {
+                dropdown.classList.toggle('open');
+            }
+        }
+    </script>
+    {% block extra_scripts %}{% endblock %}
+    {% block extra_js %}{% endblock %}
+    {% include "common/_download_guard.html" %}
+</body>
+
+</html>

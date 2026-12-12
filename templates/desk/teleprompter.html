@@ -1,0 +1,867 @@
+{% extends "desk/base_desk.html" %}
+
+{% block title %}Teleprompter Dispatcher - Nandi Live Desk{% endblock %}
+{% block page_title %}Teleprompter Dispatcher{% endblock %}
+
+{% block extra_head %}
+<style>
+    .prompter-dispatch-grid {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 24px;
+        align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+        .prompter-dispatch-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .dispatch-card {
+        background: #ffffff;
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-sm);
+        padding: 24px;
+    }
+
+    .dispatch-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 20px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--border-light);
+    }
+
+    .dispatch-title {
+        font-size: 17px;
+        font-weight: 800;
+        color: var(--desk-navy);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .form-group {
+        margin-bottom: 18px;
+    }
+
+    .form-label {
+        display: block;
+        font-size: 13px;
+        font-weight: 700;
+        color: #1e293b;
+        margin-bottom: 6px;
+    }
+
+    .form-control, .form-select {
+        width: 100%;
+        padding: 10px 14px;
+        font-size: 14px;
+        border-radius: var(--radius-md);
+        border: 1.5px solid var(--border-color);
+        background: #ffffff;
+        color: #0f172a;
+        transition: all 0.15s ease;
+        box-sizing: border-box;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: var(--desk-emerald);
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+    }
+
+    .prompter-textarea {
+        font-family: inherit;
+        font-size: 14.5px;
+        line-height: 1.6;
+        min-height: 160px;
+        resize: vertical;
+    }
+
+    .textarea-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 6px;
+        font-size: 12px;
+        color: var(--text-muted);
+    }
+
+    /* Multiple Reporter Selection Box */
+    .reporter-picker-box {
+        border: 1.5px solid var(--border-color);
+        border-radius: var(--radius-md);
+        background: #f8fafc;
+        padding: 12px;
+        transition: all 0.15s ease;
+    }
+
+    .reporter-picker-box.has-error {
+        border-color: #ef4444;
+        background: #fef2f2;
+    }
+
+    .picker-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+        flex-wrap: wrap;
+    }
+
+    .search-input-container {
+        flex: 1;
+        min-width: 200px;
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .search-icon-inside {
+        position: absolute;
+        left: 10px;
+        pointer-events: none;
+        color: #64748b;
+        display: flex;
+        align-items: center;
+    }
+
+    .reporter-search-field {
+        width: 100%;
+        padding: 8px 12px 8px 34px;
+        font-size: 12.5px;
+        border-radius: 6px;
+        border: 1.5px solid #cbd5e1;
+        background: #ffffff;
+        color: #0f172a;
+        outline: none;
+        box-sizing: border-box;
+        transition: all 0.15s ease;
+    }
+
+    .reporter-search-field:focus {
+        border-color: #059669;
+        box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
+    }
+
+    .picker-action-buttons {
+        display: flex;
+        gap: 6px;
+    }
+
+    .btn-action-pill {
+        background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        color: #334155;
+        font-size: 11.5px;
+        font-weight: 700;
+        padding: 7px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        white-space: nowrap;
+    }
+
+    .btn-action-pill:hover {
+        background: #0f172a;
+        border-color: #0f172a;
+        color: #ffffff;
+    }
+
+    .reporter-list-scroll {
+        max-height: 240px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding-right: 4px;
+    }
+
+    .reporter-list-scroll::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .reporter-list-scroll::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 10px;
+    }
+
+    .reporter-select-card {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 14px;
+        background: #ffffff;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        user-select: none;
+        margin: 0;
+    }
+
+    .reporter-select-card:hover {
+        background: #f1f5f9;
+        border-color: #94a3b8;
+    }
+
+    .reporter-select-card.selected {
+        background: #ecfdf5;
+        border-color: #059669;
+        box-shadow: 0 1px 4px rgba(5, 150, 105, 0.12);
+    }
+
+    .checkbox-indicator-wrapper {
+        position: relative;
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+    }
+
+    .native-checkbox {
+        position: absolute;
+        opacity: 0;
+        width: 100%;
+        height: 100%;
+        cursor: pointer;
+        margin: 0;
+        z-index: 2;
+    }
+
+    .custom-check-box {
+        width: 20px;
+        height: 20px;
+        border-radius: 5px;
+        border: 2px solid #94a3b8;
+        background: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.15s ease;
+        box-sizing: border-box;
+    }
+
+    .reporter-select-card.selected .custom-check-box {
+        background: #059669;
+        border-color: #059669;
+    }
+
+    .custom-check-box svg {
+        display: none;
+    }
+
+    .reporter-select-card.selected .custom-check-box svg {
+        display: block;
+    }
+
+    .reporter-avatar-circle {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #e2e8f0;
+        color: #334155;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 800;
+        flex-shrink: 0;
+        transition: all 0.15s ease;
+    }
+
+    .reporter-select-card.selected .reporter-avatar-circle {
+        background: #059669;
+        color: #ffffff;
+    }
+
+    .reporter-card-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .reporter-card-name {
+        font-size: 13.5px;
+        font-weight: 700;
+        color: #0f172a;
+        line-height: 1.3;
+    }
+
+    .reporter-card-tags {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11.5px;
+        color: #64748b;
+        margin-top: 3px;
+        flex-wrap: wrap;
+    }
+
+    .district-chip {
+        background: #f1f5f9;
+        color: #334155;
+        padding: 2px 7px;
+        border-radius: 4px;
+        font-weight: 600;
+        font-size: 11px;
+    }
+
+    .selected-reporter-badge {
+        font-size: 12px;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 9999px;
+        background: #e2e8f0;
+        color: #475569;
+        transition: all 0.2s ease;
+    }
+
+    .selected-reporter-badge.active {
+        background: #dcfce7;
+        color: #15803d;
+        border: 1px solid #86efac;
+    }
+
+    .btn-dispatch {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        padding: 13px 20px;
+        background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        color: #ffffff;
+        border: none;
+        border-radius: var(--radius-md);
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+    }
+
+    .btn-dispatch:hover {
+        background: linear-gradient(135deg, #047857 0%, #065f46 100%);
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(5, 150, 105, 0.4);
+    }
+
+    /* History Table */
+    .history-card {
+        background: #ffffff;
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-sm);
+        padding: 24px;
+    }
+
+    .history-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+    }
+
+    .history-table th {
+        text-align: left;
+        padding: 10px 12px;
+        background: #f8fafc;
+        border-bottom: 2px solid var(--border-color);
+        color: var(--text-muted);
+        font-size: 11.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .history-table td {
+        padding: 12px;
+        border-bottom: 1px solid var(--border-light);
+        vertical-align: middle;
+    }
+
+    .history-table tr:hover td {
+        background: #f8fafc;
+    }
+
+    .status-pill-read {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 8px;
+        border-radius: 9999px;
+        font-size: 11px;
+        font-weight: 700;
+        background: #dcfce7;
+        color: #15803d;
+        border: 1px solid #bbf7d0;
+    }
+
+    .status-pill-sent {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 8px;
+        border-radius: 9999px;
+        font-size: 11px;
+        font-weight: 700;
+        background: #fef3c7;
+        color: #92400e;
+        border: 1px solid #fde68a;
+    }
+
+    .btn-delete-script {
+        background: none;
+        border: 1px solid #fecaca;
+        color: #dc2626;
+        padding: 4px 8px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 11.5px;
+        font-weight: 600;
+        transition: all 0.15s ease;
+    }
+
+    .btn-delete-script:hover {
+        background: #dc2626;
+        color: #ffffff;
+    }
+
+    .quick-autofill-banner {
+        background: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        border-radius: var(--radius-md);
+        padding: 10px 14px;
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 12.5px;
+        color: #166534;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <!-- Top Banner -->
+    <div style="background: linear-gradient(135deg, #090e1a 0%, #134e4a 100%); border-radius: var(--radius-lg); padding: 24px; color: #ffffff; margin-bottom: 24px; box-shadow: var(--shadow-md); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+        <div>
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+                <span style="background: rgba(255,255,255,0.15); padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 700;">📡 Live Broadcast Link</span>
+                <span style="font-size: 13px; color: #6ee7b7; font-weight: 600;">Desk to Field Reporter Teleprompter</span>
+            </div>
+            <h2 style="font-size: 22px; font-weight: 800; margin: 0 0 4px 0;">Teleprompter Dispatch Studio</h2>
+            <p style="margin: 0; font-size: 13.5px; color: #cbd5e1; max-width: 600px;">
+                Draft breaking news scripts or editorial cues and send them directly to any field reporter's personal teleprompter screen.
+            </p>
+        </div>
+        <div style="display: flex; gap: 12px; align-items: center;">
+            <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 10px 18px; text-align: center;">
+                <div style="font-size: 20px; font-weight: 800; color: #6ee7b7;">{{ reporters.count }}</div>
+                <div style="font-size: 11px; color: #94a3b8; text-transform: uppercase;">Active Reporters</div>
+            </div>
+            <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 10px 18px; text-align: center;">
+                <div style="font-size: 20px; font-weight: 800; color: #ffffff;">{{ sent_scripts.count }}</div>
+                <div style="font-size: 11px; color: #94a3b8; text-transform: uppercase;">Dispatched</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Grid: Form on Left, History on Right -->
+    <div class="prompter-dispatch-grid">
+        <!-- Left: Dispatch Form -->
+        <div class="dispatch-card">
+            <div class="dispatch-header">
+                <div class="dispatch-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.3">
+                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                        <line x1="8" y1="21" x2="16" y2="21"></line>
+                        <line x1="12" y1="17" x2="12" y2="21"></line>
+                        <line x1="6" y1="8" x2="18" y2="8"></line>
+                        <line x1="6" y1="12" x2="14" y2="12"></line>
+                    </svg>
+                    <span>Write &amp; Dispatch Teleprompter</span>
+                </div>
+                <span style="font-size: 12px; color: #059669; font-weight: 700; background: #ecfdf5; padding: 3px 8px; border-radius: 6px;">Live Push</span>
+            </div>
+
+            <!-- Optional: Quick Story Autofill -->
+            {% if approved_news %}
+            <div class="quick-autofill-banner">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span>⚡</span>
+                    <strong>Quick Autofill from Story:</strong>
+                </div>
+                <select id="quickStorySelect" class="form-select" style="max-width: 250px; padding: 5px 10px; font-size: 12px;" onchange="handleStoryAutofill(this)">
+                    <option value="">-- Choose Approved Story --</option>
+                    {% for n in approved_news %}
+                    <option value="{{ n.pk }}" data-headline="{{ n.headline|escape }}" data-description="{{ n.description|escape }}" data-reporter-id="{{ n.reporter.pk|default:'' }}">
+                        #{{ n.pk }} - {{ n.headline|truncatechars:45 }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            <form method="POST" action="{% url 'desk_teleprompter' %}" id="teleprompterForm">
+                {% csrf_token %}
+                <input type="hidden" name="news_id" id="formNewsId" value="{{ selected_news_id }}">
+
+                <!-- 1. Topic / Headline -->
+                <div class="form-group">
+                    <label class="form-label" for="prompterTitle">
+                        Script Topic / Headline <span style="font-weight: 400; color: var(--text-muted);">(Will appear at top of reporter's screen)</span>
+                    </label>
+                    <input type="text" name="title" id="prompterTitle" class="form-control" placeholder="e.g., Cuttack CM Blood Donation Camp - Live OB Script" required>
+                </div>
+
+                <!-- 2. Text Message / Teleprompter Script Space -->
+                <div class="form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <label class="form-label" for="prompterScriptText" style="margin-bottom: 0;">
+                            Teleprompter Script Text (Odia, English, or Hindi)
+                        </label>
+                        <button type="button" onclick="clearScriptText()" style="background: none; border: none; font-size: 12px; color: #dc2626; cursor: pointer; text-decoration: underline;">
+                            Clear
+                        </button>
+                    </div>
+                    <textarea name="script_text" id="prompterScriptText" class="form-control prompter-textarea" placeholder="Type or paste the complete news script narrative here for the reporter to read on camera..." required oninput="updateWordCount()"></textarea>
+                    <div class="textarea-footer">
+                        <div>
+                            Words: <strong id="wordCountDisplay" style="color: #0f172a;">0</strong> &bull; Estimated read time: <strong id="readTimeDisplay" style="color: #059669;">0 sec</strong>
+                        </div>
+                        <span style="font-size: 11.5px; color: #64748b;">Supports large font rendering in Reporter Studio</span>
+                    </div>
+                </div>
+
+                <!-- 3. Choose Field Reporter(s) Multi-Select -->
+                <div class="form-group">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                        <label class="form-label" style="margin-bottom: 0;">
+                            Choose Field Reporter(s) to Send <span style="color: #dc2626;">*</span>
+                        </label>
+                        <span id="selectedCountBadge" class="selected-reporter-badge">0 of {{ reporters.count }} Selected</span>
+                    </div>
+
+                    <div class="reporter-picker-box" id="reporterPickerBox">
+                        <!-- Toolbar: Search + Quick Select -->
+                        <div class="picker-toolbar">
+                            <div class="search-input-container">
+                                <span class="search-icon-inside">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                        <circle cx="11" cy="11" r="8"></circle>
+                                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                    </svg>
+                                </span>
+                                <input type="text" id="reporterSearchInput" class="reporter-search-field" placeholder="Search by name, district, or phone..." oninput="handleSearchReporters(this.value)">
+                            </div>
+                            <div class="picker-action-buttons">
+                                <button type="button" class="btn-action-pill" onclick="handleToggleAllReporters(true)">Select All</button>
+                                <button type="button" class="btn-action-pill" onclick="handleToggleAllReporters(false)">Deselect All</button>
+                            </div>
+                        </div>
+
+                        <!-- Checkbox List -->
+                        <div class="reporter-list-scroll" id="reporterListScroll">
+                            {% for rep in reporters %}
+                            <label class="reporter-select-card {% if selected_reporter_id|stringformat:'s' == rep.pk|stringformat:'s' %}selected{% endif %}" id="card_{{ rep.pk }}" for="rep_cb_{{ rep.pk }}">
+                                <div class="checkbox-indicator-wrapper">
+                                    <input type="checkbox" 
+                                           name="reporter_ids" 
+                                           id="rep_cb_{{ rep.pk }}" 
+                                           value="{{ rep.pk }}" 
+                                           class="native-checkbox reporter-cb"
+                                           data-name="{{ rep.name|lower }}"
+                                           data-district="{{ rep.district|lower }}"
+                                           data-phone="{{ rep.phone_number }}"
+                                           {% if selected_reporter_id|stringformat:'s' == rep.pk|stringformat:'s' %}checked{% endif %}
+                                           onchange="syncCardSelection(this)">
+                                    <div class="custom-check-box">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3.5">
+                                            <polyline points="20 6 9 17 4 12"></polyline>
+                                        </svg>
+                                    </div>
+                                </div>
+                                <div class="reporter-avatar-circle">
+                                    {{ rep.name|slice:":1"|upper }}
+                                </div>
+                                <div class="reporter-card-info">
+                                    <div class="reporter-card-name">{{ rep.name }}</div>
+                                    <div class="reporter-card-tags">
+                                        <span class="district-chip">📍 {{ rep.district }} Bureau</span>
+                                        {% if rep.phone_number %}
+                                        <span>📞 {{ rep.phone_number }}</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </label>
+                            {% empty %}
+                            <div style="padding: 16px; text-align: center; color: #94a3b8; font-size: 13px;">
+                                No active field reporters found.
+                            </div>
+                            {% endfor %}
+                            <div id="noReportersNotice" style="display: none; padding: 14px; text-align: center; color: #64748b; font-size: 12.5px;">
+                                No reporters match your search.
+                            </div>
+                        </div>
+                    </div>
+                    <div id="reporterSelectionError" style="display: none; color: #dc2626; font-size: 12px; margin-top: 6px; font-weight: 600;">
+                        ⚠️ Please choose at least one field reporter to send the script.
+                    </div>
+                </div>
+
+                <!-- 4. Send Button -->
+                <button type="submit" class="btn-dispatch" id="btnDispatch">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                    <span id="btnDispatchLabel">Send to Selected Reporter(s)</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- Right: Sent History -->
+        <div class="history-card">
+            <div class="dispatch-header">
+                <div class="dispatch-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.3">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    <span>Dispatched Teleprompters</span>
+                </div>
+                <span style="font-size: 12px; color: #64748b;">Recent {{ sent_scripts.count }}</span>
+            </div>
+
+            {% if sent_scripts %}
+            <div style="overflow-x: auto; max-height: 600px;">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Reporter</th>
+                            <th>Topic &amp; Script</th>
+                            <th>Sent At</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in sent_scripts %}
+                        <tr>
+                            <td>
+                                <div style="font-weight: 700; color: #0f172a;">{{ item.reporter.name }}</div>
+                                <div style="font-size: 11px; color: #64748b;">📍 {{ item.reporter.district }}</div>
+                            </td>
+                            <td>
+                                <div style="font-weight: 700; color: #1e3a8a; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                    {{ item.title }}
+                                </div>
+                                <div style="font-size: 11.5px; color: #475569; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                    {{ item.script_text|truncatechars:60 }}
+                                </div>
+                            </td>
+                            <td style="white-space: nowrap;">
+                                <div style="font-size: 12px; font-weight: 600; color: #334155;">{{ item.created_at|date:"h:i A" }}</div>
+                                <div style="font-size: 11px; color: #94a3b8;">{{ item.created_at|date:"d M" }}</div>
+                            </td>
+                            <td>
+                                {% if item.is_read %}
+                                <span class="status-pill-read" title="Opened by reporter at {{ item.read_at|date:'h:i A, d M' }}">
+                                    ✓ Read
+                                </span>
+                                {% else %}
+                                <span class="status-pill-sent" title="Dispatched, awaiting reporter to open">
+                                    ⏳ Sent
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form method="POST" action="{% url 'desk_teleprompter_delete' item.pk %}" onsubmit="return confirm('Delete this teleprompter script?');" style="margin: 0;">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn-delete-script" title="Delete">✕</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div style="padding: 48px 20px; text-align: center; color: var(--text-muted);">
+                <div style="width: 48px; height: 48px; border-radius: 50%; background: #f1f5f9; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; color: #94a3b8;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                        <line x1="8" y1="21" x2="16" y2="21"></line>
+                        <line x1="12" y1="17" x2="12" y2="21"></line>
+                    </svg>
+                </div>
+                <h4 style="font-size: 14px; font-weight: 700; margin-bottom: 4px; color: #1e293b;">No Teleprompter Scripts Dispatched Yet</h4>
+                <p style="font-size: 12.5px; margin: 0;">Use the form on the left to send a teleprompter cue to any reporter.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+    function updateWordCount() {
+        const text = document.getElementById('prompterScriptText').value.trim();
+        const words = text ? text.split(/\s+/).length : 0;
+        document.getElementById('wordCountDisplay').textContent = words;
+        
+        // Average speaking rate: 130 words per minute (~2.15 words per second)
+        const seconds = Math.round(words / 2.15);
+        if (seconds < 60) {
+            document.getElementById('readTimeDisplay').textContent = seconds + ' sec';
+        } else {
+            const mins = Math.floor(seconds / 60);
+            const remSecs = seconds % 60;
+            document.getElementById('readTimeDisplay').textContent = mins + 'm ' + remSecs + 's';
+        }
+    }
+
+    function clearScriptText() {
+        document.getElementById('prompterTitle').value = '';
+        document.getElementById('prompterScriptText').value = '';
+        document.getElementById('formNewsId').value = '';
+        updateWordCount();
+    }
+
+    function syncCardSelection(checkbox) {
+        const card = checkbox.closest('.reporter-select-card');
+        if (card) {
+            if (checkbox.checked) {
+                card.classList.add('selected');
+            } else {
+                card.classList.remove('selected');
+            }
+        }
+        refreshSelectedBadge();
+    }
+
+    function refreshSelectedBadge() {
+        const all = document.querySelectorAll('.reporter-cb');
+        const checked = document.querySelectorAll('.reporter-cb:checked');
+        const badge = document.getElementById('selectedCountBadge');
+        const btnLabel = document.getElementById('btnDispatchLabel');
+        const count = checked.length;
+        const total = all.length;
+
+        if (badge) {
+            badge.textContent = `${count} of ${total} Selected`;
+            if (count > 0) {
+                badge.classList.add('active');
+                document.getElementById('reporterSelectionError').style.display = 'none';
+                document.getElementById('reporterPickerBox').classList.remove('has-error');
+            } else {
+                badge.classList.remove('active');
+            }
+        }
+
+        if (btnLabel) {
+            if (count === 0) {
+                btnLabel.textContent = "Send to Selected Reporter(s)";
+            } else if (count === 1) {
+                btnLabel.textContent = "Send to 1 Reporter's Teleprompter";
+            } else {
+                btnLabel.textContent = `Send to ${count} Reporters' Teleprompters`;
+            }
+        }
+    }
+
+    function handleToggleAllReporters(selectAll) {
+        const cards = document.querySelectorAll('.reporter-select-card');
+        cards.forEach(card => {
+            if (card.style.display !== 'none') {
+                const cb = card.querySelector('.reporter-cb');
+                if (cb) {
+                    cb.checked = selectAll;
+                    if (selectAll) {
+                        card.classList.add('selected');
+                    } else {
+                        card.classList.remove('selected');
+                    }
+                }
+            }
+        });
+        refreshSelectedBadge();
+    }
+
+    function handleSearchReporters(query) {
+        const q = query.trim().toLowerCase();
+        const cards = document.querySelectorAll('.reporter-select-card');
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+            const cb = card.querySelector('.reporter-cb');
+            if (!cb) return;
+            const name = cb.getAttribute('data-name') || '';
+            const district = cb.getAttribute('data-district') || '';
+            const phone = cb.getAttribute('data-phone') || '';
+
+            if (!q || name.includes(q) || district.includes(q) || phone.includes(q)) {
+                card.style.display = 'flex';
+                visibleCount++;
+            } else {
+                card.style.display = 'none';
+            }
+        });
+
+        const notice = document.getElementById('noReportersNotice');
+        if (notice) {
+            notice.style.display = visibleCount === 0 ? 'block' : 'none';
+        }
+    }
+
+    function handleStoryAutofill(selectEl) {
+        const opt = selectEl.options[selectEl.selectedIndex];
+        if (!opt || !opt.value) return;
+
+        const headline = opt.getAttribute('data-headline') || '';
+        const description = opt.getAttribute('data-description') || '';
+        const repId = opt.getAttribute('data-reporter-id') || '';
+
+        document.getElementById('prompterTitle').value = headline;
+        document.getElementById('prompterScriptText').value = description;
+        document.getElementById('formNewsId').value = opt.value;
+
+        if (repId) {
+            handleToggleAllReporters(false);
+            const targetCb = document.getElementById('rep_cb_' + repId);
+            if (targetCb) {
+                targetCb.checked = true;
+                syncCardSelection(targetCb);
+                const card = targetCb.closest('.reporter-select-card');
+                if (card) {
+                    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            }
+        }
+        updateWordCount();
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        refreshSelectedBadge();
+
+        const form = document.getElementById('teleprompterForm');
+        if (form) {
+            form.addEventListener('submit', function(e) {
+                const count = document.querySelectorAll('.reporter-cb:checked').length;
+                if (count === 0) {
+                    e.preventDefault();
+                    document.getElementById('reporterPickerBox').classList.add('has-error');
+                    const err = document.getElementById('reporterSelectionError');
+                    err.style.display = 'block';
+                    err.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    return false;
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

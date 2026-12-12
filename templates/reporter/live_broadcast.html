@@ -1,0 +1,2676 @@
+{% extends "reporter/base_reporter.html" %}
+{% load static %}
+
+{% block title %}Field Live Broadcast Studio — Nandi Live{% endblock %}
+{% block page_title %}🔴 Live Broadcast Studio{% endblock %}
+
+{% block extra_head %}
+<!-- Google Fonts with full Odia Unicode Support -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Oriya:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* Modern Broadcast Studio Styles with Full Odia Script Support */
+.strap-headline-text,
+.strap-reporter-info,
+.strap-reporter-name,
+.strap-district-text,
+#headlineInput,
+#strapHeadline,
+.prompter-text {
+    font-family: 'Noto Sans Oriya', 'Nirmala UI', 'Kalinga', 'Inter', -apple-system, sans-serif !important;
+}
+/* Modern Broadcast Studio Styles */
+.live-studio-container {
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 18px 22px;
+}
+
+.studio-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #0f172a;
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+    border: 1px solid rgba(255,255,255,0.08);
+}
+
+.studio-status-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+}
+
+.status-standby {
+    background: rgba(148, 163, 184, 0.15);
+    color: #cbd5e1;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+.status-pending {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.status-live {
+    background: #dc2626;
+    color: #ffffff;
+    border: 1px solid #ef4444;
+    animation: liveGlow 1.8s infinite;
+}
+
+@keyframes liveGlow {
+    0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
+    70% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+}
+
+.pulse-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: currentColor;
+    display: inline-block;
+}
+
+.live-timer {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0,0,0,0.4);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-family: monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.destination-badge {
+    background: #2563eb;
+    color: #fff;
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+}
+
+.studio-reporter-meta {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 13px;
+    color: #94a3b8;
+}
+
+.studio-reporter-meta strong {
+    color: #e2e8f0;
+}
+
+.district-chip {
+    background: rgba(255,255,255,0.12);
+    color: #f8fafc;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-weight: 600;
+}
+
+/* Talkback / Prompter Banner */
+.prompter-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #fef3c7;
+    border: 2px solid #f59e0b;
+    color: #92400e;
+    padding: 12px 18px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    box-shadow: 0 3px 8px rgba(245, 158, 11, 0.15);
+    animation: promptPulse 2s infinite;
+}
+
+@keyframes promptPulse {
+    0%, 100% { border-color: #f59e0b; }
+    50% { border-color: #d97706; }
+}
+
+.prompter-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+}
+
+.prompter-text {
+    font-size: 15px;
+    font-weight: 700;
+    color: #78350f;
+}
+
+/* Studio Grid */
+.studio-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+@media (max-width: 860px) {
+    .studio-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Viewport Card */
+.viewport-card {
+    background: #0b0f19;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+    border: 1px solid #1e293b;
+    display: flex;
+    flex-direction: column;
+}
+
+.video-container {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    min-height: 240px;
+    background: #000;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#cameraPreview, #broadcastCanvas {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.camera-placeholder {
+    position: absolute;
+    inset: 0;
+    background: #0b0f19;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+    text-align: center;
+    padding: 20px;
+    z-index: 10;
+}
+
+.placeholder-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+/* TV Graphics Overlay */
+.tv-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px;
+    box-sizing: border-box;
+}
+
+.overlay-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.live-tag {
+    background: #dc2626;
+    color: #fff;
+    padding: 5px 12px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+}
+
+.live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fff;
+    animation: blinkDot 1s infinite;
+}
+
+@keyframes blinkDot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+}
+
+.channel-logo-tag {
+    background: rgba(11, 15, 25, 0.92);
+    border: 1.5px solid rgba(220, 38, 38, 0.9);
+    padding: 3px 8px;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.overlay-logo {
+    height: 32px;
+    width: auto;
+    object-fit: contain;
+    display: block;
+}
+
+.overlay-watermark {
+    position: absolute;
+    left: 25%;
+    top: 46%;
+    transform: translate(-50%, -50%);
+    font-size: clamp(16px, 2.4vw, 26px);
+    font-weight: 800;
+    letter-spacing: 1.8px;
+    color: rgba(226, 232, 240, 0.40);
+    text-shadow: 0 1px 4px rgba(15, 23, 42, 0.45);
+    pointer-events: none;
+    user-select: none;
+    white-space: nowrap;
+}
+
+.overlay-strap-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.strap-reporter-container {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    align-self: flex-start;
+}
+
+.strap-reporter-photo-frame {
+    width: 76px;
+    height: 76px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 3px solid #f59e0b;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+    background: #0f172a;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.strap-reporter-avatar {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.strap-reporter-avatar-fallback {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    color: #f59e0b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 26px;
+}
+
+.strap-reporter-badge {
+    background: rgba(11, 15, 25, 0.94);
+    color: #f1f5f9;
+    border-left: 5px solid #f59e0b;
+    padding: 10px 18px 10px 14px;
+    align-self: center;
+    border-radius: 0 8px 8px 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(6px);
+}
+
+.strap-reporter-info {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.strap-reporter-name {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: 0.3px;
+}
+
+.strap-divider {
+    color: #f59e0b;
+    font-weight: 800;
+}
+
+.strap-district-text {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fbbf24;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.strap-main-bar {
+    display: flex;
+    align-items: stretch;
+    background: linear-gradient(90deg, #dc2626 0%, #991b1b 15%, #0f172a 75%);
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.7);
+    border: 1px solid rgba(255,255,255,0.15);
+}
+
+.strap-flash-tab {
+    background: #e11d48;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    border-right: 1px solid rgba(255,255,255,0.2);
+}
+
+.strap-headline-text {
+    flex: 1;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 800;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* In-Studio Camera Controls Bar */
+.camera-control-bar {
+    background: #0f172a;
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-top: 1px solid #1e293b;
+}
+
+.tool-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #1e293b;
+    color: #cbd5e1;
+    border: 1px solid #334155;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.tool-btn:hover {
+    background: #334155;
+    color: #fff;
+}
+
+.tool-btn.active {
+    background: #dc2626;
+    border-color: #ef4444;
+    color: #fff;
+}
+
+.audio-level-indicator {
+    flex: 1;
+    height: 8px;
+    background: #1e293b;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid #334155;
+}
+
+.audio-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #10b981 0%, #f59e0b 70%, #ef4444 100%);
+    transition: width 0.1s ease;
+}
+
+/* Control Card */
+.control-card {
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+    border: 1px solid #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.panel-section {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.section-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.section-desc {
+    font-size: 13px;
+    color: #64748b;
+    margin-top: -8px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-row {
+    display: flex;
+    gap: 12px;
+}
+
+.flex-1 { flex: 1; }
+
+.form-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #334155;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.form-input {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    color: #0f172a;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.form-input:focus {
+    border-color: #0284c7;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+}
+
+.channel-pill {
+    padding: 10px 14px;
+    background: #f1f5f9;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+}
+
+.live-badge-sm {
+    font-weight: 700;
+    color: #0f172a;
+    font-size: 13px;
+}
+
+.live-mode-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.mode-tab-btn {
+    flex: 1;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.mode-tab-btn.active {
+    background: #0284c7;
+    color: #ffffff;
+    border-color: #0284c7;
+    box-shadow: 0 2px 8px rgba(2, 132, 199, 0.25);
+}
+
+.btn-broadcast-start {
+    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+    color: #ffffff;
+    border: none;
+    padding: 14px 20px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-shadow: 0 4px 14px rgba(220, 38, 38, 0.35);
+    transition: all 0.2s ease;
+}
+
+.btn-broadcast-start:hover {
+    background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(220, 38, 38, 0.45);
+}
+
+.btn-desk-request {
+    width: 100%;
+    margin-top: 8px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.05);
+    border: 1px dashed #cbd5e1;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.2s;
+}
+
+.btn-desk-request:hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+    color: #0f172a;
+}
+
+.btn-broadcast-stop {
+    background: #0f172a;
+    color: #ffffff;
+    border: 2px solid #ef4444;
+    padding: 14px 20px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: all 0.2s;
+}
+
+.btn-broadcast-stop:hover {
+    background: #dc2626;
+    border-color: #dc2626;
+}
+
+/* Radar Animation for Pending Request */
+.radar-box {
+    text-align: center;
+    padding: 24px 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+.radar-circle {
+    position: relative;
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 16px;
+    border-radius: 50%;
+    border: 2px solid #38bdf8;
+    background: rgba(56, 189, 248, 0.05);
+    overflow: hidden;
+}
+
+.radar-sweep {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, rgba(56, 189, 248, 0.6) 0deg, transparent 90deg);
+    animation: radarSpin 2s linear infinite;
+}
+
+@keyframes radarSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.radar-box h4 {
+    font-size: 16px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 6px;
+}
+
+.pending-info {
+    margin-top: 12px;
+    padding: 8px 12px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #334155;
+    text-align: left;
+}
+
+.btn-cancel-request {
+    margin-top: 14px;
+    background: transparent;
+    border: 1px solid #cbd5e1;
+    color: #64748b;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-cancel-request:hover {
+    background: #fee2e2;
+    color: #dc2626;
+    border-color: #fca5a5;
+}
+
+/* Active On-Air Controls */
+.on-air-banner {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    padding: 14px 18px;
+    border-radius: 10px;
+}
+
+.pulse-beacon {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #dc2626;
+    animation: liveGlow 1.4s infinite;
+}
+
+.beacon-title {
+    font-size: 15px;
+    font-weight: 900;
+    color: #991b1b;
+}
+
+.beacon-sub {
+    font-size: 12px;
+    color: #7f1d1d;
+}
+
+.talkback-quick-actions {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 14px;
+    border-radius: 10px;
+}
+
+.label-heading {
+    font-size: 12px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+}
+
+.cue-box {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-left: 4px solid #0284c7;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+/* Tips Box */
+.tips-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 14px 16px;
+}
+
+.tips-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #0f172a;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+}
+
+.tips-list {
+    margin-left: 18px;
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.6;
+}
+
+/* Archive Box */
+.archive-box {
+    text-align: center;
+    padding: 24px 16px;
+}
+
+.archive-icon {
+    margin-bottom: 12px;
+}
+
+.progress-bar-wrap {
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 14px;
+}
+
+.progress-bar-fill {
+    height: 100%;
+    width: 100%;
+    background: #16a34a;
+    animation: barStripes 1s linear infinite;
+}
+
+.btn-primary-action {
+    background: #0284c7;
+    color: #fff;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.btn-secondary-action {
+    background: #e2e8f0;
+    color: #0f172a;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    display: inline-block;
+    margin-left: 8px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="live-studio-container">
+    {% csrf_token %}
+    <!-- Studio Header & Status Strip -->
+    <div class="studio-topbar">
+        <div class="studio-status-wrap">
+            <span id="liveStatusBadge" class="status-pill status-standby">
+                <span class="pulse-dot"></span>
+                <span id="liveStatusText">STUDIO STANDBY</span>
+            </span>
+            <div id="liveTimerWrap" class="live-timer" style="display: none;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <span id="liveTimerText">00:00:00</span>
+            </div>
+            <div id="destinationBadge" class="destination-badge" style="display: none;">
+                <span id="destinationText">YouTube Live</span>
+            </div>
+        </div>
+
+        <div class="studio-reporter-meta">
+            <span class="meta-item"><strong>Reporter:</strong> {{ reporter.name }} ({{ reporter.reporter_id }})</span>
+            <span class="meta-item"><strong>District:</strong> <span class="district-chip">{{ district }}</span></span>
+        </div>
+    </div>
+
+    <!-- Live Teleprompter / Talkback Banner (Hidden until desk sends cue or goes live) -->
+    <div id="prompterBanner" class="prompter-banner" style="display: none;">
+        <div class="prompter-label">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+            DESK TALKBACK:
+        </div>
+        <div id="prompterMessage" class="prompter-text">Stand by for on-air cue...</div>
+    </div>
+
+    <!-- Main Viewport Grid -->
+    <div class="studio-grid">
+        <!-- Video Feed & On-Air Canvas Box -->
+        <div class="viewport-card">
+            <div class="video-container" id="videoContainer">
+                <video id="cameraPreview" autoplay playsinline muted></video>
+                <video id="uploadedVideoPreview" controls playsinline loop style="display: none; width: 100%; height: 100%; object-fit: contain; background: #000;"></video>
+                <canvas id="broadcastCanvas" width="1280" height="720" style="position: fixed; left: -9999px; top: 0; width: 1280px; height: 720px; pointer-events: none;"></canvas>
+
+                <!-- Pre-Recorded Video Upload Placeholder in Viewport -->
+                <div id="uploadPlaceholder" class="camera-placeholder" style="display: none; z-index: 5;">
+                    <div class="placeholder-content">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        <h4 style="color: #f1f5f9; font-size: 15px; margin: 6px 0 2px 0;">Pre-Recorded Video Mode</h4>
+                        <p style="font-size: 12px; color: #94a3b8; max-width: 380px;">Webcam is turned OFF. Choose an MP4 / WebM video file on the right to preview and stream live to YouTube!</p>
+                    </div>
+                </div>
+
+                <!-- On-Screen TV Graphics Overlay (Visible when Live) -->
+                <div id="tvGraphicsOverlay" class="tv-overlay" style="display: none;">
+                    <div class="overlay-watermark">NANDI LIVE</div>
+                    <!-- Top Channel Bug -->
+                    <div class="overlay-header">
+                        <div class="live-tag">
+                            <span class="live-dot"></span>
+                            <span>LIVE</span>
+                        </div>
+                        <div class="channel-logo-tag">
+                            <img src="{% static 'images/nandi.png' %}" alt="Nandi Live" class="overlay-logo" id="overlayLogoImg">
+                        </div>
+                    </div>
+
+                    <!-- Bottom Lower Third Strap -->
+                    <div class="overlay-strap-wrap">
+                        <div class="strap-reporter-container">
+                            <div class="strap-reporter-photo-frame">
+                                {% if reporter.profile_image %}
+                                <img src="{{ reporter.profile_image.url }}" alt="{{ reporter.name }}" class="strap-reporter-avatar">
+                                {% else %}
+                                <div class="strap-reporter-avatar-fallback">{{ reporter.name|slice:":1"|upper }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="strap-reporter-badge">
+                                <div class="strap-reporter-info">
+                                    <span id="strapReporterName" class="strap-reporter-name">{{ reporter.name }}</span>
+                                    <span class="strap-divider">|</span>
+                                    <span id="strapDistrict" class="strap-district-text">{{ district }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="strap-main-bar">
+                            <div class="strap-flash-tab">BREAKING</div>
+                            <div id="strapHeadline" class="strap-headline-text">Ground Zero Live Field Report</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Camera Permission / Loading Placeholder -->
+                <div id="cameraPlaceholder" class="camera-placeholder">
+                    <div class="placeholder-content">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.8">
+                            <path d="M23 7l-7 5 7 5V7z"></path>
+                            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                        </svg>
+                        <p class="mt-2" id="cameraPlaceholderText">Camera initializing or permission required</p>
+                        <button type="button" id="btnRequestCamera" class="btn-primary-action btn-sm" onclick="window.startCameraDirect && window.startCameraDirect()">
+                            Enable Camera & Mic
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- In-Studio Quick Camera Controls -->
+            <div class="camera-control-bar" id="cameraControlBar">
+                <button type="button" id="btnFlipCamera" class="tool-btn" title="Flip Camera">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 10c0-4.418-3.582-8-8-8s-8 3.582-8 8h3l-4 5-4-5h3c0-5.523 4.477-10 10-10s10 4.477 10 10z"></path>
+                        <path d="M4 14c0 4.418 3.582 8 8 8s8-3.582 8-8h-3l4-5 4 5h-3c0 5.523-4.477 10-10 10s-10-4.477-10-10z"></path>
+                    </svg>
+                    <span>Flip Lens</span>
+                </button>
+                <button type="button" id="btnMuteAudio" class="tool-btn" title="Toggle Mic">
+                    <svg id="micIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                        <line x1="12" y1="19" x2="12" y2="23"></line>
+                        <line x1="8" y1="23" x2="16" y2="23"></line>
+                    </svg>
+                    <span id="micLabel">Mute</span>
+                </button>
+                <div class="audio-level-indicator" title="Audio Input Level">
+                    <div id="audioMeterBar" class="audio-bar"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Broadcast Control & Dispatch Panel -->
+        <div class="control-card">
+            <!-- Setup Form (Visible during Standby) -->
+            <div id="setupSection" class="panel-section">
+                <h3 class="section-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                    </svg>
+                    Live Broadcast Setup
+                </h3>
+                <p class="section-desc">Choose whether to go live via camera or upload a recorded video for live streaming.</p>
+
+                <!-- Live Mode Tabs -->
+                <div class="live-mode-tabs" style="display: flex; gap: 8px; margin-bottom: 6px;">
+                    <button type="button" class="mode-tab-btn active" id="tabLiveCamera">
+                        🎥 Camera Live
+                    </button>
+                    <button type="button" class="mode-tab-btn" id="tabLiveUpload">
+                        📁 Upload to Live
+                    </button>
+                </div>
+
+                <!-- Video File Input (Only in Upload Mode) -->
+                <div class="form-group" id="uploadVideoGroup" style="display: none; background: #f8fafc; padding: 12px; border-radius: 8px; border: 1.5px dashed #0284c7;">
+                    <label for="recordedVideoFileInput" class="form-label" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="color: #0284c7;">Attach Recorded Video (MP4 / WebM) *</span>
+                        <span id="fileSelectedBadge" style="font-size: 11px; color: #10b981; font-weight: 800; display: none;">✔ File Selected</span>
+                    </label>
+                    <input type="file" id="recordedVideoFileInput" accept="video/mp4,video/webm,video/quicktime,video/mkv" class="form-input" style="background: #fff; padding: 8px; cursor: pointer; border-color: #cbd5e1;">
+                    <small style="color: #64748b; font-size: 11px; display: block; margin-top: 4px;">Desk will approve and stream this video directly to YouTube Live with Nandi Live TV graphics!</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="headlineInput" class="form-label">Live Story Headline (Odisha / English) *</label>
+                    <input type="text" id="headlineInput" class="form-input" 
+                        value="Ground Zero Live Field Coverage from {{ district }}"
+                        placeholder="ଓଡ଼ିଆ କିମ୍ବା English ରେ ହେଡଲାଇନ୍ ଲେଖନ୍ତୁ (e.g. ରାଜ୍ୟରେ ପ୍ରବଳ ବର୍ଷା ସମ୍ଭାବନା / Ground Zero Live...)">
+                    <small style="color: #64748b; font-size: 11px;">ଓଡ଼ିଆ (Odia) ଏବଂ ଇଂରାଜୀ (English) ଉଭୟ ଲିପି ସମ୍ପୂର୍ଣ୍ଣ ସପୋର୍ଟେଡ୍ — ଏହା ସିଧାସଳଖ YouTube Live ରେ ଦେଖାଯିବ।</small>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group flex-1">
+                        <label for="districtInput" class="form-label">District Location</label>
+                        <input type="text" id="districtInput" class="form-input" value="{{ district }}" readonly>
+                    </div>
+                    <div class="form-group flex-1">
+                        <label class="form-label">Broadcast Channel</label>
+                        <div class="channel-pill">
+                            <span class="live-badge-sm">{{ area_channel_name|default:"Nandi Live" }}</span>
+                        </div>
+                    </div>
+                </div>
+                {% if not area_channel_ready %}
+                <div style="margin: 8px 0 4px 0; padding: 10px 12px; border-radius: 8px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 12px; font-weight: 600;">
+                    ⚠️ {{ area_channel_error|default:"Stream key for your area is not configured yet. Please contact Social Media Desk." }}
+                </div>
+                {% endif %}
+
+                <!-- Camera Live Action Buttons -->
+                <div id="cameraActionButtons">
+                    <button type="button" id="btnRequestLive" class="btn-broadcast-start" style="background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%); box-shadow: 0 4px 14px rgba(220, 38, 38, 0.4);">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <circle cx="12" cy="12" r="2"></circle>
+                            <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"></path>
+                        </svg>
+                        <span>📡 REQUEST SOCIAL MEDIA APPROVAL TO GO LIVE</span>
+                    </button>
+                    <div style="margin-top: 10px; font-size: 12px; color: #64748b; text-align: center; line-height: 1.4;">
+                        <span style="color: #dc2626; font-weight: 700;">Desk Gatekeeping:</span> Request will be sent to Social Media Desk. Broadcast will go LIVE to YouTube once approved.
+                    </div>
+                </div>
+
+                <!-- Dedicated Upload to Live Action Buttons -->
+                <div id="uploadActionButtons" style="display: none;">
+                    <button type="button" id="btnUploadToLive" class="btn-broadcast-start" style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); box-shadow: 0 4px 14px rgba(2, 132, 199, 0.4);">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        <span>📤 UPLOAD FOR SOCIAL MEDIA APPROVAL</span>
+                    </button>
+                    <div style="margin-top: 10px; font-size: 12px; color: #64748b; text-align: center; line-height: 1.4;">
+                        <span style="color: #0284c7; font-weight: 700;">Desk Approval Workflow:</span> Video will be uploaded and sent to Social Media Desk. Broadcast will go LIVE to YouTube once approved.
+                    </div>
+
+                    <!-- Real-Time Upload Progress Card with Percentage -->
+                    <div id="uploadProgressCard" style="display: none; margin-top: 14px; padding: 16px; background: #0f172a; border: 1.5px solid rgba(56, 189, 248, 0.4); border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.35);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span class="pulse-beacon" style="width: 10px; height: 10px; background: #38bdf8;"></span>
+                                <span id="uploadProgressStatusText" style="font-weight: 700; font-size: 13px; color: #f1f5f9;">Uploading Video to Server...</span>
+                            </div>
+                            <span id="uploadProgressPercentBadge" style="font-weight: 900; font-size: 16px; color: #38bdf8; font-family: monospace;">0%</span>
+                        </div>
+
+                        <!-- Animated Progress Track & Bar -->
+                        <div style="width: 100%; height: 10px; background: rgba(255,255,255,0.12); border-radius: 6px; overflow: hidden;">
+                            <div id="uploadProgressBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #0284c7 0%, #38bdf8 50%, #10b981 100%); transition: width 0.15s ease-out; border-radius: 6px;"></div>
+                        </div>
+
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 12px; color: #94a3b8;">
+                            <span id="uploadProgressSizeText">0 MB / 0 MB</span>
+                            <span id="uploadProgressEtaText" style="color: #38bdf8; font-weight: 600;">Processing...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pending Desk Approval State (Radar Animation) -->
+            <div id="pendingSection" class="panel-section" style="display: none;">
+                <div class="radar-box">
+                    <div class="radar-circle">
+                        <div class="radar-sweep"></div>
+                    </div>
+                    <h4>Request Dispatched to Social Media Desk</h4>
+                    <p class="text-muted">Waiting for Central Desk authorization & channel routing. Keep your camera focused on the field subject.</p>
+                    <div class="pending-info">
+                        <strong>Headline:</strong> <span id="pendingHeadlineText"></span>
+                    </div>
+                    <button type="button" id="btnCancelRequest" class="btn-cancel-request">Cancel Request</button>
+                </div>
+            </div>
+
+            <!-- Active On-Air Broadcast State -->
+            <div id="liveSection" class="panel-section" style="display: none;">
+                <div class="on-air-banner">
+                    <span class="pulse-beacon"></span>
+                    <div>
+                        <div class="beacon-title">YOU ARE ON AIR!</div>
+                        <div class="beacon-sub">Stream is being transmitted to Nandi Live viewers.</div>
+                    </div>
+                </div>
+
+                <!-- Real-time On-Air Headline Modifier (Live Studio) -->
+                <div class="on-air-headline-card" style="margin: 14px 0; padding: 14px; background: #0f172a; border: 1.5px solid rgba(225, 29, 72, 0.45); border-radius: 10px; box-shadow: 0 4px 15px rgba(225, 29, 72, 0.15);">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                        <label for="liveHeadlineInput" style="font-size: 11.5px; font-weight: 800; color: #f43f5e; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px; margin: 0;">
+                            <span style="display: inline-block; width: 8px; height: 8px; background: #f43f5e; border-radius: 50%; box-shadow: 0 0 8px #f43f5e;"></span>
+                            ⚡ Live Story Headline (Odisha / English)
+                        </label>
+                        <span id="headlineUpdateSuccess" style="display: none; font-size: 11px; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.15); padding: 2px 8px; border-radius: 6px; border: 1px solid rgba(16, 185, 129, 0.3);">
+                            ✔ Live Strap Updated!
+                        </span>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="liveHeadlineInput" class="form-input" style="flex: 1; background: #1e293b; color: #ffffff; border: 1.5px solid #334155; border-radius: 6px; padding: 10px 14px; font-size: 14px; font-family: 'Noto Sans Oriya', 'Nirmala UI', 'Kalinga', 'Inter', sans-serif;" placeholder="Type new Odia / English headline...">
+                        <button type="button" id="btnUpdateLiveHeadline" class="btn-primary-action" style="background: linear-gradient(135deg, #e11d48, #be123c); white-space: nowrap; padding: 10px 16px; font-weight: 700; font-size: 13px; border-radius: 6px; border: none; cursor: pointer;">
+                            ⚡ Update On-Air
+                        </button>
+                    </div>
+                    <small style="color: #94a3b8; font-size: 11.5px; display: block; margin-top: 6px;">
+                        💡 <strong>Live Tip:</strong> Live chalu hone ke baad bhi yahan se headline change kar sakte hain. Odia ya English mein type karke "Update On-Air" par click karein, YouTube stream par lower-third strap turant change ho jayega.
+                    </small>
+                </div>
+
+                <div class="talkback-quick-actions">
+                    <div class="label-heading">Real-Time Desk Instructions:</div>
+                    <div id="activeCueBox" class="cue-box">
+                        "Broadcast in progress. Maintain steady frame."
+                    </div>
+                </div>
+
+                <!-- RTMP Live Streaming Pipeline Status -->
+                <div id="relayStatusBox" style="margin: 12px 0; padding: 10px 14px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 8px; font-size: 13px; color: #10b981; display: flex; align-items: center; justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span id="relayHealthDot" style="display: inline-block; width: 9px; height: 9px; background: #10b981; border-radius: 50%; box-shadow: 0 0 8px #10b981;"></span>
+                        <span><strong>RTMP Feed:</strong> <span id="relayStatusText">Transmitting to Live Server...</span></span>
+                    </div>
+                    <span id="relayPacketCountBadge" style="background: rgba(16, 185, 129, 0.2); padding: 2px 8px; border-radius: 12px; font-weight: bold; font-family: monospace;">0 chunks</span>
+                </div>
+
+                <button type="button" id="btnEndBroadcast" class="btn-broadcast-stop">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <rect x="6" y="6" width="12" height="12" rx="2" ry="2"></rect>
+                    </svg>
+                    <span>⏹ END LIVE BROADCAST</span>
+                </button>
+            </div>
+
+            <!-- Broadcast Ended / Archive Upload State -->
+            <div id="archiveSection" class="panel-section" style="display: none;">
+                <div class="archive-box">
+                    <div class="archive-icon">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
+                    </div>
+                    <h4>Live Broadcast Completed!</h4>
+                    <p id="archiveStatusText" class="text-muted">Saving on-air recording to Newsroom Media Archive for Byte extraction...</p>
+                    <div id="archiveProgressBar" class="progress-bar-wrap">
+                        <div class="progress-bar-fill"></div>
+                    </div>
+                    <div class="archive-actions mt-3">
+                        <button type="button" id="btnStartNewLive" class="btn-primary-action">
+                            Start Another Live
+                        </button>
+                        <a href="{% url 'reporter_dashboard' %}" class="btn-secondary-action">
+                            Return to Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tips for Field Live -->
+            <div class="tips-box">
+                <div class="tips-title">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                    <span>Field Broadcasting Guidelines</span>
+                </div>
+                <ul class="tips-list">
+                    <li>Hold mobile in <strong>Landscape (16:9)</strong> for full broadcast TV aspect.</li>
+                    <li>Ensure 4G/5G signal indicator shows at least 3 bars.</li>
+                    <li>Social Media Desk can push talkback prompts to your screen at any moment.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    // CSRF Token Helper with robust cookie + DOM fallback
+    function getCsrfToken() {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, 10) === 'csrftoken=') {
+                    cookieValue = decodeURIComponent(cookie.substring(10));
+                    break;
+                }
+            }
+        }
+        if (!cookieValue) {
+            const el = document.querySelector('[name=csrfmiddlewaretoken]');
+            if (el) cookieValue = el.value;
+        }
+        return cookieValue || '';
+    }
+    const csrftoken = getCsrfToken();
+
+    // DOM Elements
+    const cameraPreview = document.getElementById('cameraPreview');
+    const uploadedVideoPreview = document.getElementById('uploadedVideoPreview');
+    const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+    const cameraControlBar = document.getElementById('cameraControlBar');
+    const cameraPlaceholder = document.getElementById('cameraPlaceholder');
+    const btnRequestCamera = document.getElementById('btnRequestCamera');
+    const btnFlipCamera = document.getElementById('btnFlipCamera');
+    const btnMuteAudio = document.getElementById('btnMuteAudio');
+    const micLabel = document.getElementById('micLabel');
+    const audioMeterBar = document.getElementById('audioMeterBar');
+
+    const setupSection = document.getElementById('setupSection');
+    const pendingSection = document.getElementById('pendingSection');
+    const liveSection = document.getElementById('liveSection');
+    const archiveSection = document.getElementById('archiveSection');
+
+    const headlineInput = document.getElementById('headlineInput');
+    const districtInput = document.getElementById('districtInput');
+    const btnRequestLive = document.getElementById('btnRequestLive');
+    const btnUploadToLive = document.getElementById('btnUploadToLive');
+    const cameraActionButtons = document.getElementById('cameraActionButtons');
+    const uploadActionButtons = document.getElementById('uploadActionButtons');
+    const uploadProgressCard = document.getElementById('uploadProgressCard');
+    const uploadProgressBar = document.getElementById('uploadProgressBar');
+    const uploadProgressPercentBadge = document.getElementById('uploadProgressPercentBadge');
+    const uploadProgressStatusText = document.getElementById('uploadProgressStatusText');
+    const uploadProgressSizeText = document.getElementById('uploadProgressSizeText');
+    const uploadProgressEtaText = document.getElementById('uploadProgressEtaText');
+    const recordedVideoFileInput = document.getElementById('recordedVideoFileInput');
+    const uploadVideoGroup = document.getElementById('uploadVideoGroup');
+    const tabLiveCamera = document.getElementById('tabLiveCamera');
+    const tabLiveUpload = document.getElementById('tabLiveUpload');
+    const fileSelectedBadge = document.getElementById('fileSelectedBadge');
+    const btnCancelRequest = document.getElementById('btnCancelRequest');
+    const btnEndBroadcast = document.getElementById('btnEndBroadcast');
+    const btnStartNewLive = document.getElementById('btnStartNewLive');
+
+    const liveStatusBadge = document.getElementById('liveStatusBadge');
+    const liveStatusText = document.getElementById('liveStatusText');
+    const liveTimerWrap = document.getElementById('liveTimerWrap');
+    const liveTimerText = document.getElementById('liveTimerText');
+    const destinationBadge = document.getElementById('destinationBadge');
+    const destinationText = document.getElementById('destinationText');
+    const prompterBanner = document.getElementById('prompterBanner');
+    const prompterMessage = document.getElementById('prompterMessage');
+    const tvGraphicsOverlay = document.getElementById('tvGraphicsOverlay');
+    const strapHeadline = document.getElementById('strapHeadline');
+    const pendingHeadlineText = document.getElementById('pendingHeadlineText');
+    const activeCueBox = document.getElementById('activeCueBox');
+    const liveHeadlineInput = document.getElementById('liveHeadlineInput');
+    const btnUpdateLiveHeadline = document.getElementById('btnUpdateLiveHeadline');
+    const headlineUpdateSuccess = document.getElementById('headlineUpdateSuccess');
+
+    // State Variables
+    let mediaStream = null;
+    let audioContext = null;
+    let analyser = null;
+    let currentFacingMode = 'user'; // 'user' or 'environment'
+    let isMuted = false;
+    let activeSessionId = {{ active_session.id|default:"null" }};
+    let sessionStatus = '{{ active_session.status|default:"standby" }}';
+    let pollInterval = null;
+    let timerInterval = null;
+    let broadcastStartTime = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+
+    // Canvas TV Graphics Compositor for RTMP Broadcast
+    const broadcastCanvas = document.getElementById('broadcastCanvas');
+    const canvasCtx = broadcastCanvas ? broadcastCanvas.getContext('2d') : null;
+    let canvasAnimId = null;
+
+    // Dedicated in-memory Image for Nandi Live Channel Logo (same-origin static + CORS fallback endpoint)
+    const channelLogoImage = new Image();
+    channelLogoImage.crossOrigin = "anonymous";
+    channelLogoImage.src = "{% static 'images/nandi.png' %}";
+    channelLogoImage.onerror = () => {
+        channelLogoImage.src = "/reporter/live/logo/";
+    };
+
+    // Dedicated in-memory Image for Reporter Profile Photo (Dedicated CORS-enabled endpoint, ZERO base64 in HTML)
+    const reporterPhotoImage = new Image();
+    {% if reporter.profile_image %}
+    reporterPhotoImage.crossOrigin = "anonymous";
+    reporterPhotoImage.src = "/reporter/live/photo/";
+    reporterPhotoImage.onerror = () => {
+        reporterPhotoImage.crossOrigin = null;
+        reporterPhotoImage.src = "{{ reporter.profile_image.url }}";
+    };
+    {% endif %}
+
+    function roundRect(ctx, x, y, width, height, radius) {
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + width - radius, y);
+        ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+        ctx.lineTo(x + width, y + height - radius);
+        ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+        ctx.lineTo(x + radius, y + height);
+        ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+    }
+
+    function drawCanvasComposite() {
+        if (!broadcastCanvas || !canvasCtx || !cameraPreview) return;
+        const W = 1280;
+        const H = 720;
+        if (broadcastCanvas.width !== W) broadcastCanvas.width = W;
+        if (broadcastCanvas.height !== H) broadcastCanvas.height = H;
+
+        // 1. Draw Camera Frame with Smart Aspect-Ratio Preservation (No stretching/squashing)
+        if (cameraPreview.readyState >= 2 && !cameraPreview.paused && !cameraPreview.ended) {
+            const vidW = cameraPreview.videoWidth || W;
+            const vidH = cameraPreview.videoHeight || H;
+
+            // Uniform scale factor ('cover' mode: preserves natural proportions and centers face)
+            const scale = Math.max(W / vidW, H / vidH);
+            const drawW = vidW * scale;
+            const drawH = vidH * scale;
+            const drawX = (W - drawW) / 2;
+            const drawY = (H - drawH) / 2;
+
+            canvasCtx.drawImage(cameraPreview, drawX, drawY, drawW, drawH);
+        } else {
+            canvasCtx.fillStyle = '#0f172a';
+            canvasCtx.fillRect(0, 0, W, H);
+        }
+
+        // 2. Render TV Graphics Overlay when ON-AIR or Previewing
+        if (sessionStatus === 'live' || sessionStatus === 'approved') {
+            const now = Date.now();
+
+            // 0. Subtle Center-Left "NANDI LIVE" Watermark
+            canvasCtx.save();
+            canvasCtx.font = '800 34px "Inter", -apple-system, sans-serif';
+            canvasCtx.textAlign = 'center';
+            canvasCtx.textBaseline = 'middle';
+            canvasCtx.shadowColor = 'rgba(15, 23, 42, 0.35)';
+            canvasCtx.shadowBlur = 4;
+            canvasCtx.shadowOffsetX = 1;
+            canvasCtx.shadowOffsetY = 1;
+            canvasCtx.fillStyle = 'rgba(226, 232, 240, 0.38)';
+            canvasCtx.fillText('NANDI LIVE', 320, 330);
+            canvasCtx.restore();
+
+            // A. Top-Left: LIVE Bug (Red pill with blinking white dot)
+            const liveX = 35;
+            const liveY = 35;
+            const liveW = 105;
+            const liveH = 38;
+            canvasCtx.fillStyle = '#dc2626';
+            roundRect(canvasCtx, liveX, liveY, liveW, liveH, 6);
+            canvasCtx.fill();
+
+            // Blinking white circle
+            const blink = Math.sin(now / 220) > 0;
+            canvasCtx.fillStyle = blink ? '#ffffff' : '#fca5a5';
+            canvasCtx.beginPath();
+            canvasCtx.arc(liveX + 22, liveY + 19, 5, 0, Math.PI * 2);
+            canvasCtx.fill();
+
+            canvasCtx.fillStyle = '#ffffff';
+            canvasCtx.font = '900 16px "Inter", -apple-system, sans-serif';
+            canvasCtx.fillText('LIVE', liveX + 38, liveY + 25);
+
+            // B. Top-Right: Nandi Live Channel Logo
+            try {
+                let activeLogo = null;
+                if (channelLogoImage && channelLogoImage.complete && channelLogoImage.naturalWidth > 0) {
+                    activeLogo = channelLogoImage;
+                } else {
+                    const domLogo = document.getElementById('overlayLogoImg');
+                    if (domLogo && domLogo.complete && domLogo.naturalWidth > 0) {
+                        activeLogo = domLogo;
+                    }
+                }
+
+                if (activeLogo) {
+                    const imgW = activeLogo.naturalWidth;
+                    const imgH = activeLogo.naturalHeight;
+                    const targetH = 58;
+                    const targetW = Math.round((imgW / imgH) * targetH);
+                    const pad = 4;
+                    const boxW = targetW + (pad * 2);
+                    const boxH = targetH + (pad * 2);
+                    const boxX = W - boxW - 35;
+                    const boxY = 28;
+
+                    // Dark studio card backing with rounded corners so yellow+red Nandi Live badge stays crisp
+                    canvasCtx.save();
+                    roundRect(canvasCtx, boxX, boxY, boxW, boxH, 8);
+                    canvasCtx.clip();
+                    canvasCtx.fillStyle = 'rgba(11, 15, 25, 0.92)';
+                    canvasCtx.fillRect(boxX, boxY, boxW, boxH);
+                    canvasCtx.drawImage(activeLogo, boxX + pad, boxY + pad, targetW, targetH);
+                    canvasCtx.restore();
+
+                    // Crisp border around the logo card
+                    canvasCtx.save();
+                    canvasCtx.strokeStyle = 'rgba(220, 38, 38, 0.9)';
+                    canvasCtx.lineWidth = 1.5;
+                    roundRect(canvasCtx, boxX, boxY, boxW, boxH, 8);
+                    canvasCtx.stroke();
+                    canvasCtx.restore();
+                } else {
+                    const logoTagW = 180;
+                    const logoTagH = 48;
+                    const logoTagX = W - logoTagW - 35;
+                    const logoTagY = 32;
+                    canvasCtx.fillStyle = 'rgba(11, 15, 25, 0.92)';
+                    roundRect(canvasCtx, logoTagX, logoTagY, logoTagW, logoTagH, 6);
+                    canvasCtx.fill();
+                    canvasCtx.fillStyle = '#f8fafc';
+                    canvasCtx.font = '800 15px "Inter", -apple-system, sans-serif';
+                    canvasCtx.fillText('NANDI LIVE', logoTagX + 18, logoTagY + 30);
+                }
+            } catch (logoErr) {
+                console.warn('Canvas logo draw error:', logoErr);
+            }
+
+            // C. Bottom: Lower-Third Strap
+            try {
+                const repName = "{{ reporter.name|escapejs }}" || "Field Reporter";
+                const repDist = "{{ district|escapejs }}" || "Odisha";
+                const headline = (strapHeadline ? strapHeadline.textContent : '') || (headlineInput ? headlineInput.value : '') || "Ground Zero Live Field Report";
+
+                // Breaking News Main Bar Dimensions
+                const strapX = 40;
+                const strapY = H - 86;
+                const strapW = W - 80; // 1200px
+                const strapH = 50;
+
+                // 1) Reporter Square Profile Photo Box & Adjacent Name/District Badge
+                const photoSize = 78;  // Prominent large square photo box!
+                const photoX = 40;
+                const photoY = strapY - photoSize - 8;
+
+                // A. Draw Square Photo Box (Before Name)
+                const hasRepPhoto = (reporterPhotoImage && reporterPhotoImage.complete && reporterPhotoImage.naturalWidth > 0);
+                if (hasRepPhoto) {
+                    canvasCtx.save();
+                    roundRect(canvasCtx, photoX, photoY, photoSize, photoSize, 8);
+                    canvasCtx.clip();
+                    const imgW = reporterPhotoImage.naturalWidth;
+                    const imgH = reporterPhotoImage.naturalHeight;
+                    const minD = Math.min(imgW, imgH);
+                    const sx = (imgW - minD) / 2;
+                    const sy = (imgH - minD) / 2;
+                    canvasCtx.drawImage(reporterPhotoImage, sx, sy, minD, minD, photoX, photoY, photoSize, photoSize);
+                    canvasCtx.restore();
+
+                    // Crisp Amber border around the square photo box
+                    canvasCtx.save();
+                    canvasCtx.strokeStyle = '#f59e0b';
+                    canvasCtx.lineWidth = 3;
+                    roundRect(canvasCtx, photoX, photoY, photoSize, photoSize, 8);
+                    canvasCtx.stroke();
+                    canvasCtx.restore();
+                } else {
+                    // Fallback square photo frame with initials
+                    canvasCtx.save();
+                    canvasCtx.fillStyle = '#0f172a';
+                    roundRect(canvasCtx, photoX, photoY, photoSize, photoSize, 8);
+                    canvasCtx.fill();
+                    canvasCtx.strokeStyle = '#f59e0b';
+                    canvasCtx.lineWidth = 3;
+                    canvasCtx.stroke();
+
+                    canvasCtx.fillStyle = '#f59e0b';
+                    canvasCtx.font = 'bold 26px "Inter", -apple-system, sans-serif';
+                    canvasCtx.textAlign = 'center';
+                    canvasCtx.textBaseline = 'middle';
+                    const initials = repName.split(' ').map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '🎤';
+                    canvasCtx.fillText(initials, photoX + (photoSize / 2), photoY + (photoSize / 2));
+                    canvasCtx.restore();
+                }
+
+                // B. Draw Reporter Name & District Badge (Right next to square photo)
+                const badgeX = photoX + photoSize + 12;
+                const badgeH = 46;
+                const badgeY = photoY + Math.round((photoSize - badgeH) / 2); // vertically centered
+                const repText = `${repName}` + (repDist ? `  |  ${repDist.toUpperCase()}` : '');
+                canvasCtx.font = 'bold 16px "Noto Sans Oriya", "Nirmala UI", "Kalinga", "Inter", -apple-system, sans-serif';
+                const repTextW = canvasCtx.measureText(repText).width;
+                const badgeW = repTextW + 36;
+
+                canvasCtx.fillStyle = 'rgba(11, 15, 25, 0.95)';
+                roundRect(canvasCtx, badgeX, badgeY, badgeW, badgeH, 6);
+                canvasCtx.fill();
+
+                // Amber Accent Line on left of badge
+                canvasCtx.fillStyle = '#f59e0b';
+                canvasCtx.fillRect(badgeX, badgeY, 5, badgeH);
+
+                // Reporter Name & District text
+                canvasCtx.fillStyle = '#f8fafc';
+                canvasCtx.font = 'bold 16px "Noto Sans Oriya", "Nirmala UI", "Kalinga", "Inter", -apple-system, sans-serif';
+                canvasCtx.textAlign = 'left';
+                canvasCtx.textBaseline = 'middle';
+                canvasCtx.fillText(repText, badgeX + 16, badgeY + (badgeH / 2));
+
+                // 2) Breaking News Main Bar
+                // Gradient / Dark Bar
+                const grad = canvasCtx.createLinearGradient(strapX, strapY, strapX + strapW, strapY);
+                grad.addColorStop(0, '#991b1b');
+                grad.addColorStop(0.12, '#1e1b4b');
+                grad.addColorStop(0.3, '#0f172a');
+                grad.addColorStop(1, '#0f172a');
+                canvasCtx.fillStyle = grad;
+                roundRect(canvasCtx, strapX, strapY, strapW, strapH, 6);
+                canvasCtx.fill();
+                canvasCtx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+                canvasCtx.lineWidth = 1;
+                canvasCtx.stroke();
+
+                // Red Flash Tab "BREAKING"
+                const tabW = 140;
+                canvasCtx.fillStyle = '#dc2626';
+                roundRect(canvasCtx, strapX, strapY, tabW, strapH, 6);
+                canvasCtx.fill();
+                canvasCtx.fillRect(strapX + tabW - 8, strapY, 8, strapH); // fill right corner
+
+                canvasCtx.fillStyle = '#ffffff';
+                canvasCtx.font = '900 16px "Inter", -apple-system, sans-serif';
+                canvasCtx.textAlign = 'left';
+                canvasCtx.textBaseline = 'middle';
+                canvasCtx.fillText('BREAKING', strapX + 22, strapY + 25);
+
+                // Live Headline Text (With Full Odia Unicode & Conjunct Support)
+                canvasCtx.fillStyle = '#ffffff';
+                canvasCtx.font = 'bold 18px "Noto Sans Oriya", "Nirmala UI", "Kalinga", "Inter", -apple-system, sans-serif';
+                canvasCtx.textAlign = 'left';
+                canvasCtx.textBaseline = 'middle';
+                let maxW = strapW - tabW - 35;
+                let displayTitle = headline;
+                if (canvasCtx.measureText(displayTitle).width > maxW) {
+                    const chars = Array.from(displayTitle);
+                    while (chars.length > 5 && canvasCtx.measureText(chars.join('') + '...').width > maxW) {
+                        chars.pop();
+                    }
+                    displayTitle = chars.join('') + '...';
+                }
+                canvasCtx.fillText(displayTitle, strapX + tabW + 20, strapY + 25);
+            } catch (strapErr) {
+                console.warn('Canvas strap draw error:', strapErr);
+            }
+        }
+    }
+
+    let canvasHeartbeatTimer = null;
+    let lastCanvasDrawTs = 0;
+
+    function startCanvasCompositor() {
+        if (!canvasAnimId) {
+            lastCanvasDrawTs = 0;
+            canvasAnimId = requestAnimationFrame(renderLoop);
+        }
+        // Fallback heartbeat ONLY when tab is backgrounded so requestAnimationFrame throttling doesn't freeze stream
+        if (!canvasHeartbeatTimer) {
+            canvasHeartbeatTimer = setInterval(() => {
+                if (document.hidden && (sessionStatus === 'live' || mediaStream)) {
+                    const now = performance.now();
+                    if (now - lastCanvasDrawTs >= 32) {
+                        lastCanvasDrawTs = now;
+                        try { drawCanvasComposite(); } catch (e) {}
+                    }
+                }
+            }, 33);
+        }
+    }
+
+    function renderLoop(ts) {
+        try {
+            if (!lastCanvasDrawTs || (ts - lastCanvasDrawTs) >= 30) {
+                lastCanvasDrawTs = ts;
+                drawCanvasComposite();
+            }
+        } catch (loopErr) {
+            console.error('renderLoop draw error:', loopErr);
+        } finally {
+            if (sessionStatus === 'live' || mediaStream) {
+                canvasAnimId = requestAnimationFrame(renderLoop);
+            } else {
+                canvasAnimId = null;
+            }
+        }
+    }
+
+    function stopCanvasCompositor() {
+        if (canvasHeartbeatTimer) {
+            clearInterval(canvasHeartbeatTimer);
+            canvasHeartbeatTimer = null;
+        }
+        if (canvasAnimId) {
+            cancelAnimationFrame(canvasAnimId);
+            canvasAnimId = null;
+        }
+    }
+
+    // Initialize Camera Stream
+    async function startCamera(facing = 'user', isManual = false) {
+        const placeholderText = document.getElementById('cameraPlaceholderText');
+
+        // Check for Insecure HTTP context (Modern Chrome blocks mediaDevices on plain HTTP)
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            if (cameraPlaceholder) cameraPlaceholder.style.display = 'flex';
+            const isHttpInsecure = (window.location.protocol === 'http:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1');
+            if (isHttpInsecure) {
+                const httpsUrl = 'https://' + window.location.host + window.location.pathname;
+                if (placeholderText) {
+                    placeholderText.innerHTML = '<span style="color:#ef4444;font-weight:bold;">🔒 HTTPS Security Required:</span> Browser blocks camera on insecure HTTP.<br><a href="' + httpsUrl + '" style="color:#38bdf8;text-decoration:underline;font-weight:bold;display:inline-block;margin-top:6px;">👉 Click here to switch to HTTPS</a>';
+                }
+                if (isManual) {
+                    alert('🔒 HTTPS Required:\n\nChrome requires HTTPS to access camera & mic.\nSwitching to secure HTTPS now...');
+                    window.location.href = httpsUrl;
+                }
+                return false;
+            }
+
+            if (placeholderText) {
+                placeholderText.innerHTML = '<span style="color:#ef4444;font-weight:bold;">Camera Unsupported:</span> Your browser does not support mediaDevices API.';
+            }
+            if (isManual) {
+                alert('Camera Unsupported: Your browser does not support the camera API. Please use Google Chrome or switch to "Upload to Live" mode.');
+            }
+            return false;
+        }
+
+        try {
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(t => t.stop());
+                mediaStream = null;
+            }
+
+            const constraints = {
+                video: {
+                    facingMode: facing,
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 },
+                    aspectRatio: { ideal: 1.7777777778 }
+                },
+                audio: true
+            };
+
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+            } catch (bothErr) {
+                console.warn('High-res Audio+Video failed, retrying standard constraints:', bothErr);
+                try {
+                    mediaStream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: facing },
+                        audio: true
+                    });
+                } catch (audioErr) {
+                    console.warn('Audio failed, retrying video only:', audioErr);
+                    try {
+                        mediaStream = await navigator.mediaDevices.getUserMedia({
+                            video: { facingMode: facing }
+                        });
+                    } catch (videoErr) {
+                        console.warn('FacingMode failed, retrying bare video:', videoErr);
+                        mediaStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                    }
+                }
+            }
+
+            if (!mediaStream) {
+                throw new Error('Could not initialize video stream');
+            }
+
+            cameraPreview.srcObject = mediaStream;
+            cameraPreview.play().catch(() => {});
+            cameraPreview.onloadedmetadata = () => {
+                cameraPreview.play().catch(() => {});
+                startCanvasCompositor();
+            };
+            startCanvasCompositor();
+            if (cameraPlaceholder) cameraPlaceholder.style.display = 'none';
+
+            // Audio Visualizer
+            if (mediaStream.getAudioTracks().length > 0) {
+                setupAudioMeter(mediaStream);
+            }
+
+            return true;
+        } catch (err) {
+            console.warn('Camera access failed:', err);
+            if (cameraPlaceholder) cameraPlaceholder.style.display = 'flex';
+            if (placeholderText) {
+                if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                    placeholderText.innerHTML = '<span style="color:#f59e0b;font-weight:bold;">Permission Blocked:</span> Please click the 🔒 lock / site settings icon in your address bar and select <strong>Allow</strong> for Camera & Mic, then retry.';
+                    if (isManual) {
+                        alert('⚠️ Camera & Mic Permission Blocked:\n\nPlease click the icon next to the address bar in Chrome, set Camera and Microphone to "Allow", and click Enable Camera again.');
+                    }
+                } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+                    placeholderText.innerHTML = '<span style="color:#ef4444;font-weight:bold;">No Camera Detected:</span> No webcam found on this device. You can use "Upload to Live" on the right to broadcast pre-recorded video.';
+                    if (isManual) {
+                        alert('No Camera Detected: No webcam found on this computer. You can choose "Upload to Live" on the right to stream a recorded video package.');
+                    }
+                } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+                    placeholderText.innerHTML = '<span style="color:#f59e0b;font-weight:bold;">Camera Busy:</span> Webcam is being used by another app (Zoom, Teams, OBS). Please close other apps and retry.';
+                    if (isManual) {
+                        alert('Camera Busy: Your webcam is currently open in another app. Please close other apps and click Enable Camera again.');
+                    }
+                } else {
+                    placeholderText.textContent = `Camera error: ${err.message || err.name || 'Initialization failed'}`;
+                    if (isManual) {
+                        alert('Camera error: ' + (err.message || err.name));
+                    }
+                }
+            }
+            return false;
+        }
+    }
+
+    // Expose startCameraDirect globally so the HTML onclick always works
+    window.startCameraDirect = async function() {
+        if (btnRequestCamera) {
+            btnRequestCamera.disabled = true;
+            const originalText = btnRequestCamera.innerHTML;
+            btnRequestCamera.innerHTML = '<span class="pulse-beacon" style="width: 8px; height: 8px; display: inline-block; margin-right: 6px;"></span><span>Connecting Camera...</span>';
+            try {
+                await startCamera(currentFacingMode, true);
+            } finally {
+                btnRequestCamera.disabled = false;
+                btnRequestCamera.innerHTML = originalText;
+            }
+        } else {
+            await startCamera(currentFacingMode, true);
+        }
+    };
+
+    // Audio Visualizer Meter
+    function setupAudioMeter(stream) {
+        try {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContext) return;
+            if (audioContext) audioContext.close();
+            audioContext = new AudioContext();
+            analyser = audioContext.createAnalyser();
+            const source = audioContext.createMediaStreamSource(stream);
+            source.connect(analyser);
+            analyser.fftSize = 64;
+            const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+            function updateMeter() {
+                if (!mediaStream) return;
+                analyser.getByteFrequencyData(dataArray);
+                let sum = 0;
+                for (let i = 0; i < dataArray.length; i++) {
+                    sum += dataArray[i];
+                }
+                const avg = sum / dataArray.length;
+                const pct = Math.min(100, Math.round((avg / 128) * 100));
+                if (audioMeterBar) {
+                    audioMeterBar.style.width = pct + '%';
+                }
+                requestAnimationFrame(updateMeter);
+            }
+            updateMeter();
+        } catch (e) {
+            console.log('Audio meter setup skipped:', e);
+        }
+    }
+
+    // Toggle Camera Flip
+    if (btnFlipCamera) {
+        btnFlipCamera.addEventListener('click', async () => {
+            currentFacingMode = currentFacingMode === 'user' ? 'environment' : 'user';
+            await startCamera(currentFacingMode);
+        });
+    }
+
+    // Toggle Mic Mute
+    if (btnMuteAudio) {
+        btnMuteAudio.addEventListener('click', () => {
+            if (!mediaStream) return;
+            isMuted = !isMuted;
+            mediaStream.getAudioTracks().forEach(track => {
+                track.enabled = !isMuted;
+            });
+            btnMuteAudio.classList.toggle('active', isMuted);
+            micLabel.textContent = isMuted ? 'Unmute' : 'Mute';
+        });
+    }
+
+    if (btnRequestCamera) {
+        btnRequestCamera.addEventListener('click', () => {
+            if (window.startCameraDirect) window.startCameraDirect();
+        });
+    }
+
+    // Camera Stop Helper
+    function stopCamera() {
+        if (mediaStream) {
+            mediaStream.getTracks().forEach(t => t.stop());
+            mediaStream = null;
+        }
+        if (cameraPreview) cameraPreview.srcObject = null;
+        if (audioContext) {
+            try { audioContext.close(); } catch(e) {}
+            audioContext = null;
+        }
+        stopCanvasCompositor();
+    }
+
+    // Mode Switcher (Camera Live vs Upload to Live)
+    let currentLiveMode = 'camera';
+    function setLiveMode(mode) {
+        currentLiveMode = mode;
+        if (mode === 'camera') {
+            tabLiveCamera.classList.add('active');
+            tabLiveUpload.classList.remove('active');
+            uploadVideoGroup.style.display = 'none';
+            if (cameraActionButtons) cameraActionButtons.style.display = 'block';
+            if (uploadActionButtons) uploadActionButtons.style.display = 'none';
+            if (cameraControlBar) cameraControlBar.style.display = 'flex';
+            if (uploadProgressCard) uploadProgressCard.style.display = 'none';
+
+            // Show camera elements in viewport, hide pre-recorded video preview
+            if (uploadedVideoPreview) {
+                uploadedVideoPreview.pause();
+                uploadedVideoPreview.style.display = 'none';
+            }
+            if (uploadPlaceholder) uploadPlaceholder.style.display = 'none';
+            if (cameraPreview) cameraPreview.style.display = 'block';
+
+            // Turn ON camera
+            startCamera(currentFacingMode);
+        } else {
+            tabLiveCamera.classList.remove('active');
+            tabLiveUpload.classList.add('active');
+            uploadVideoGroup.style.display = 'block';
+            if (cameraActionButtons) cameraActionButtons.style.display = 'none';
+            if (uploadActionButtons) uploadActionButtons.style.display = 'block';
+            if (cameraControlBar) cameraControlBar.style.display = 'none';
+
+            // Turn OFF camera completely so user webcam is not open!
+            stopCamera();
+            if (cameraPlaceholder) cameraPlaceholder.style.display = 'none';
+            if (cameraPreview) cameraPreview.style.display = 'none';
+
+            // If a video file is already attached, preview it; otherwise show placeholder
+            if (recordedVideoFileInput && recordedVideoFileInput.files && recordedVideoFileInput.files[0]) {
+                if (uploadedVideoPreview) uploadedVideoPreview.style.display = 'block';
+                if (uploadPlaceholder) uploadPlaceholder.style.display = 'none';
+            } else {
+                if (uploadedVideoPreview) uploadedVideoPreview.style.display = 'none';
+                if (uploadPlaceholder) uploadPlaceholder.style.display = 'flex';
+            }
+        }
+    }
+    window.setLiveMode = setLiveMode;
+
+    if (tabLiveCamera) {
+        tabLiveCamera.addEventListener('click', () => setLiveMode('camera'));
+    }
+    if (tabLiveUpload) {
+        tabLiveUpload.addEventListener('click', () => setLiveMode('upload'));
+    }
+
+    if (recordedVideoFileInput) {
+        recordedVideoFileInput.addEventListener('change', () => {
+            if (recordedVideoFileInput.files && recordedVideoFileInput.files[0]) {
+                const file = recordedVideoFileInput.files[0];
+                const sizeMb = (file.size / (1024*1024)).toFixed(1);
+                if (fileSelectedBadge) {
+                    fileSelectedBadge.textContent = `✔ ${file.name} (${sizeMb} MB)`;
+                    fileSelectedBadge.style.display = 'inline';
+                }
+
+                // Preview video directly inside the studio viewport
+                try {
+                    const blobUrl = URL.createObjectURL(file);
+                    if (uploadedVideoPreview) {
+                        uploadedVideoPreview.src = blobUrl;
+                        uploadedVideoPreview.style.display = 'block';
+                        uploadedVideoPreview.play().catch(() => {});
+                    }
+                    if (uploadPlaceholder) uploadPlaceholder.style.display = 'none';
+                    if (cameraPreview) cameraPreview.style.display = 'none';
+                } catch (e) {
+                    console.warn('Video preview error:', e);
+                }
+
+                // Auto-fill headline with clean video file name if default headline is present
+                if (headlineInput && (headlineInput.value.includes('Ground Zero Live Field Coverage') || !headlineInput.value.trim())) {
+                    const cleanName = file.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ");
+                    headlineInput.value = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
+                }
+            } else {
+                if (fileSelectedBadge) fileSelectedBadge.style.display = 'none';
+                if (uploadedVideoPreview) {
+                    uploadedVideoPreview.pause();
+                    uploadedVideoPreview.src = '';
+                    uploadedVideoPreview.style.display = 'none';
+                }
+                if (uploadPlaceholder) uploadPlaceholder.style.display = 'flex';
+            }
+        });
+    }
+
+    // Real-time Headline Sync (Supports full Odia Unicode script & English)
+    if (headlineInput) {
+        headlineInput.addEventListener('input', () => {
+            const val = headlineInput.value.trim();
+            if (strapHeadline) {
+                strapHeadline.textContent = val || 'Ground Zero Live Field Report';
+            }
+        });
+    }
+
+    // Preload Odia Font for HTML5 Canvas Compositor (Ensures instant Odia script rendering on live broadcast stream)
+    if (document.fonts && document.fonts.load) {
+        document.fonts.load('bold 18px "Noto Sans Oriya"').then(() => {
+            if (typeof drawCanvasComposite === 'function') drawCanvasComposite();
+        }).catch(() => {});
+    }
+
+    // Live Video Upload Handler with Real-Time Percentage (%) Progress
+    function uploadVideoWithProgress() {
+        const headline = headlineInput.value.trim();
+        const district = districtInput.value.trim();
+
+        if (!recordedVideoFileInput || !recordedVideoFileInput.files || !recordedVideoFileInput.files[0]) {
+            alert('Please choose an MP4 / WebM video file to upload.');
+            return;
+        }
+
+        if (!headline) {
+            alert('Please enter a live story headline.');
+            return;
+        }
+
+        const file = recordedVideoFileInput.files[0];
+        const fileSizeMB = (file.size / (1024 * 1024)).toFixed(1);
+
+        // Disable upload button during upload
+        if (btnUploadToLive) {
+            btnUploadToLive.disabled = true;
+            btnUploadToLive.innerHTML = '<span class="pulse-beacon" style="width: 8px; height: 8px; display: inline-block; margin-right: 6px;"></span><span>Uploading to Desk...</span>';
+        }
+
+        // Show Progress Card
+        if (uploadProgressCard) {
+            uploadProgressCard.style.display = 'block';
+            uploadProgressBar.style.width = '0%';
+            uploadProgressPercentBadge.textContent = '0%';
+            uploadProgressSizeText.textContent = `0 MB / ${fileSizeMB} MB`;
+            uploadProgressStatusText.textContent = 'Uploading video to Social Media Desk...';
+            uploadProgressEtaText.textContent = 'Starting upload...';
+        }
+
+        const formData = new FormData();
+        formData.append('headline', headline);
+        formData.append('district', district);
+        formData.append('broadcast_type', 'recorded');
+        formData.append('video_file', file);
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/api/live/request/');
+        xhr.setRequestHeader('X-CSRFToken', csrftoken);
+
+        // Real-Time Upload Progress Tracker
+        xhr.upload.onprogress = function(e) {
+            if (e.lengthComputable) {
+                const percent = Math.min(99, Math.round((e.loaded / e.total) * 100));
+                const loadedMB = (e.loaded / (1024 * 1024)).toFixed(1);
+                if (uploadProgressBar) uploadProgressBar.style.width = percent + '%';
+                if (uploadProgressPercentBadge) uploadProgressPercentBadge.textContent = percent + '%';
+                if (uploadProgressSizeText) uploadProgressSizeText.textContent = `${loadedMB} MB / ${fileSizeMB} MB`;
+                if (uploadProgressEtaText) {
+                    uploadProgressEtaText.textContent = `${percent}% Uploaded`;
+                }
+            }
+        };
+
+        xhr.onload = function() {
+            if (uploadProgressBar) uploadProgressBar.style.width = '100%';
+            if (uploadProgressPercentBadge) uploadProgressPercentBadge.textContent = '100%';
+            if (uploadProgressStatusText) {
+                uploadProgressStatusText.textContent = '✔ Upload 100% Complete! Waiting for Social Media Desk Approval...';
+            }
+
+            try {
+                const data = JSON.parse(xhr.responseText);
+                if (data.success) {
+                    activeSessionId = data.session_id;
+                    strapHeadline.textContent = headline;
+
+                    setTimeout(() => {
+                        if (uploadProgressCard) uploadProgressCard.style.display = 'none';
+                        pendingHeadlineText.textContent = headline + " (Recorded Video Live)";
+                        transitionToPending();
+                        startPolling();
+                    }, 800);
+                } else {
+                    alert('Upload failed: ' + (data.error || 'Unknown error'));
+                    resetUploadButtons();
+                }
+            } catch (err) {
+                alert('Server response error: ' + (xhr.responseText ? xhr.responseText.slice(0, 100) : 'Invalid JSON'));
+                resetUploadButtons();
+            }
+        };
+
+        xhr.onerror = function() {
+            alert('Network error while uploading video.');
+            resetUploadButtons();
+        };
+
+        xhr.send(formData);
+    }
+
+    function resetUploadButtons() {
+        if (uploadProgressCard) uploadProgressCard.style.display = 'none';
+        if (btnUploadToLive) {
+            btnUploadToLive.disabled = false;
+            btnUploadToLive.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg><span>📤 UPLOAD FOR SOCIAL MEDIA APPROVAL</span>';
+        }
+    }
+
+    // Upload for Desk Approval Button Listener
+    if (btnUploadToLive) {
+        btnUploadToLive.addEventListener('click', uploadVideoWithProgress);
+    }
+
+    // Request Live Broadcast (Camera Mode - Desk Approval Required)
+    if (btnRequestLive) {
+        btnRequestLive.addEventListener('click', async () => {
+            const headline = headlineInput ? headlineInput.value.trim() : '';
+            const district = districtInput ? districtInput.value.trim() : '';
+
+            if (!headline) {
+                alert('Please enter a live story headline.');
+                if (headlineInput) headlineInput.focus();
+                return;
+            }
+
+            btnRequestLive.disabled = true;
+            btnRequestLive.innerHTML = '<span class="pulse-beacon" style="width: 8px; height: 8px; display: inline-block; margin-right: 6px;"></span><span>Submitting Request to Desk...</span>';
+
+            // Start camera in background if not already active
+            if (!mediaStream) {
+                startCamera(currentFacingMode).catch(e => console.warn('Background camera start:', e));
+            }
+
+            const formData = new FormData();
+            formData.append('headline', headline);
+            formData.append('district', district);
+            formData.append('broadcast_type', 'camera');
+
+            try {
+                const res = await fetch('/api/live/request/', {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrftoken },
+                    body: formData
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    activeSessionId = data.session_id;
+                    pendingHeadlineText.textContent = headline;
+                    strapHeadline.textContent = headline;
+                    transitionToPending();
+                    startPolling();
+                } else {
+                    alert('Request failed: ' + (data.error || 'Unknown error'));
+                    resetCameraButtons();
+                }
+            } catch (err) {
+                alert('Network error while requesting live broadcast.');
+                resetCameraButtons();
+            }
+        });
+    }
+
+    function resetCameraButtons() {
+        if (btnRequestLive) {
+            btnRequestLive.disabled = false;
+            btnRequestLive.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="2"></circle><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"></path></svg><span>📡 REQUEST SOCIAL MEDIA APPROVAL TO GO LIVE</span>';
+        }
+    }
+
+    // Cancel Request
+    if (btnCancelRequest) {
+        btnCancelRequest.addEventListener('click', async () => {
+            stopPolling();
+            if (activeSessionId) {
+                try {
+                    const formData = new FormData();
+                    formData.append('session_id', activeSessionId);
+                    formData.append('reason', 'Reporter cancelled request');
+                    await fetch('/api/live/stop/', {
+                        method: 'POST',
+                        headers: { 'X-CSRFToken': csrftoken },
+                        body: formData
+                    });
+                } catch (e) {}
+                activeSessionId = null;
+            }
+            transitionToStandby();
+        });
+    }
+
+    // End Live Broadcast
+    if (btnEndBroadcast) {
+        btnEndBroadcast.addEventListener('click', async () => {
+            if (!confirm('Are you sure you want to stop the live broadcast?')) return;
+            await stopLiveSession('Reporter ended session');
+        });
+    }
+
+    // Start New Live Session
+    if (btnStartNewLive) {
+        btnStartNewLive.addEventListener('click', () => {
+            transitionToStandby();
+        });
+    }
+
+    // Real-Time On-Air Headline Updater (Odia / English)
+    async function updateOnAirHeadline() {
+        if (!liveHeadlineInput) return;
+        const newHeadline = liveHeadlineInput.value.trim();
+        if (!newHeadline) {
+            alert('Please enter a story headline.');
+            liveHeadlineInput.focus();
+            return;
+        }
+
+        // 1. Instantly update on-air DOM and HTML5 Canvas Compositor (Burns to 30fps YouTube stream within 33ms!)
+        if (strapHeadline) strapHeadline.textContent = newHeadline;
+        if (headlineInput) headlineInput.value = newHeadline;
+        if (pendingHeadlineText) pendingHeadlineText.textContent = newHeadline;
+
+        // Visual success badge
+        if (headlineUpdateSuccess) {
+            headlineUpdateSuccess.style.display = 'inline-block';
+            setTimeout(() => {
+                if (headlineUpdateSuccess) headlineUpdateSuccess.style.display = 'none';
+            }, 3000);
+        }
+
+        // 2. Persist to server so Social Media Desk (MCR) also receives the updated headline
+        if (activeSessionId) {
+            try {
+                const formData = new FormData();
+                formData.append('session_id', activeSessionId);
+                formData.append('headline', newHeadline);
+                await fetch('/api/live/update-headline/', {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrftoken },
+                    body: formData
+                });
+            } catch (err) {
+                console.warn('Sync live headline failed:', err);
+            }
+        }
+    }
+
+    if (btnUpdateLiveHeadline) {
+        btnUpdateLiveHeadline.addEventListener('click', updateOnAirHeadline);
+    }
+    if (liveHeadlineInput) {
+        liveHeadlineInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                updateOnAirHeadline();
+            }
+        });
+    }
+
+    // State Transitions
+    function transitionToStandby() {
+        sessionStatus = 'standby';
+        setupSection.style.display = 'flex';
+        pendingSection.style.display = 'none';
+        liveSection.style.display = 'none';
+        archiveSection.style.display = 'none';
+
+        liveStatusBadge.className = 'status-pill status-standby';
+        liveStatusText.textContent = 'STUDIO STANDBY';
+        liveTimerWrap.style.display = 'none';
+        destinationBadge.style.display = 'none';
+        prompterBanner.style.display = 'none';
+        tvGraphicsOverlay.style.display = 'none';
+
+        resetCameraButtons();
+        resetUploadButtons();
+        if (btnUploadToLive) {
+            btnUploadToLive.disabled = false;
+            btnUploadToLive.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg><span>📤 UPLOAD FOR SOCIAL MEDIA APPROVAL</span>';
+        }
+        clearInterval(timerInterval);
+    }
+
+    function transitionToPending() {
+        sessionStatus = 'pending';
+        setupSection.style.display = 'none';
+        pendingSection.style.display = 'block';
+        liveSection.style.display = 'none';
+        archiveSection.style.display = 'none';
+
+        liveStatusBadge.className = 'status-pill status-pending';
+        liveStatusText.textContent = 'AWAITING APPROVAL';
+    }
+
+    function transitionToLive(destinationDisplay, startedAtIso, isRecorded = false) {
+        sessionStatus = 'live';
+        setupSection.style.display = 'none';
+        pendingSection.style.display = 'none';
+        liveSection.style.display = 'block';
+        archiveSection.style.display = 'none';
+
+        // Prepopulate On-Air Headline Editor with current active story headline
+        if (liveHeadlineInput) {
+            liveHeadlineInput.value = (headlineInput ? headlineInput.value.trim() : '') || (strapHeadline ? strapHeadline.textContent.trim() : '');
+        }
+
+        liveStatusBadge.className = 'status-pill status-live';
+        liveStatusText.textContent = isRecorded ? '🔴 ON AIR (RECORDED)' : '🔴 ON AIR';
+
+        liveTimerWrap.style.display = 'inline-flex';
+        destinationBadge.style.display = 'inline-block';
+        destinationText.textContent = destinationDisplay || 'YouTube Live';
+
+        tvGraphicsOverlay.style.display = 'flex';
+        prompterBanner.style.display = 'flex';
+
+        // Start Live Timer
+        broadcastStartTime = startedAtIso ? new Date(startedAtIso) : new Date();
+        clearInterval(timerInterval);
+        timerInterval = setInterval(updateLiveTimer, 1000);
+        updateLiveTimer();
+
+        // Start local MediaRecorder only if live camera broadcast
+        if (isRecorded) {
+            stopCamera();
+            if (cameraPreview) cameraPreview.style.display = 'none';
+            if (uploadPlaceholder) uploadPlaceholder.style.display = 'none';
+            if (uploadedVideoPreview) {
+                uploadedVideoPreview.style.display = 'block';
+                uploadedVideoPreview.play().catch(() => {});
+            }
+            if (prompterMessage) {
+                prompterMessage.textContent = "Broadcasting recorded video live to YouTube viewers.";
+            }
+        } else {
+            if (uploadedVideoPreview) {
+                uploadedVideoPreview.pause();
+                uploadedVideoPreview.style.display = 'none';
+            }
+            if (cameraPreview) cameraPreview.style.display = 'block';
+            startRecording();
+        }
+    }
+
+    function transitionToArchive() {
+        sessionStatus = 'ended';
+        stopCanvasCompositor();
+        setupSection.style.display = 'none';
+        pendingSection.style.display = 'none';
+        liveSection.style.display = 'none';
+        archiveSection.style.display = 'block';
+
+        liveStatusBadge.className = 'status-pill status-standby';
+        liveStatusText.textContent = 'BROADCAST ENDED';
+        liveTimerWrap.style.display = 'none';
+        tvGraphicsOverlay.style.display = 'none';
+        prompterBanner.style.display = 'none';
+        clearInterval(timerInterval);
+    }
+
+    // Polling Logic
+    function startPolling() {
+        stopPolling();
+        pollInterval = setInterval(checkSessionStatus, 1500);
+    }
+
+    function stopPolling() {
+        if (pollInterval) clearInterval(pollInterval);
+        pollInterval = null;
+    }
+
+    async function checkSessionStatus() {
+        if (!activeSessionId) return;
+
+        try {
+            const res = await fetch(`/api/live/status/${activeSessionId}/`);
+            const data = await res.json();
+
+            if (data.success) {
+                if (data.status === 'live' && sessionStatus !== 'live') {
+                    transitionToLive(data.destination_display, data.started_at, data.is_recorded);
+                } else if (data.status === 'ended' && sessionStatus === 'live') {
+                    stopPolling();
+                    if (!data.is_recorded) {
+                        stopRecordingAndSave();
+                    } else {
+                        transitionToArchive();
+                    }
+                }
+
+                // Update Talkback Prompter if changed
+                if (data.current_cue) {
+                    prompterMessage.textContent = data.current_cue;
+                    activeCueBox.textContent = `"${data.current_cue}"`;
+                    prompterBanner.style.display = 'flex';
+                }
+
+                // Sync On-Air Headline if updated remotely by Social Media Desk (MCR)
+                if (data.headline && strapHeadline && data.headline !== strapHeadline.textContent) {
+                    if (document.activeElement !== liveHeadlineInput) {
+                        strapHeadline.textContent = data.headline;
+                        if (headlineInput) headlineInput.value = data.headline;
+                        if (liveHeadlineInput) liveHeadlineInput.value = data.headline;
+                        if (pendingHeadlineText) pendingHeadlineText.textContent = data.headline;
+                    }
+                }
+            }
+        } catch (e) {
+            console.warn('Poll error:', e);
+        }
+    }
+
+    // Live Timer Counter
+    function updateLiveTimer() {
+        if (!broadcastStartTime) return;
+        const now = new Date();
+        const diff = Math.floor((now - broadcastStartTime) / 1000);
+        const hrs = String(Math.floor(diff / 3600)).padStart(2, '0');
+        const mins = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+        const secs = String(diff % 60).padStart(2, '0');
+        liveTimerText.textContent = `${hrs}:${mins}:${secs}`;
+    }
+
+    // Stop Session API
+    async function stopLiveSession(reason) {
+        stopPolling();
+        if (activeSessionId) {
+            const formData = new FormData();
+            formData.append('session_id', activeSessionId);
+            formData.append('reason', reason);
+
+            try {
+                await fetch('/api/live/stop/', {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrftoken },
+                    body: formData
+                });
+            } catch (e) {
+                console.warn('Stop session call failed:', e);
+            }
+        }
+        stopRecordingAndSave();
+    }
+
+    // Real-Time RTMP Streaming Pipeline & MediaRecorder Archiving
+    let liveChunkIndex = 0;
+    let isUploadingLiveChunk = false;
+    const liveChunkQueue = [];
+
+    function captureCanvasPreviewAsync() {
+        return new Promise((resolve) => {
+            if (!broadcastCanvas || typeof broadcastCanvas.toBlob !== 'function') {
+                resolve('');
+                return;
+            }
+            try {
+                broadcastCanvas.toBlob((blob) => {
+                    if (!blob) { resolve(''); return; }
+                    const reader = new FileReader();
+                    reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+                    reader.onerror = () => resolve('');
+                    reader.readAsDataURL(blob);
+                }, 'image/jpeg', 0.55);
+            } catch (e) {
+                resolve('');
+            }
+        });
+    }
+
+    async function processLiveChunkQueue() {
+        if (isUploadingLiveChunk || !liveChunkQueue.length || !activeSessionId || sessionStatus !== 'live') return;
+        isUploadingLiveChunk = true;
+        const item = liveChunkQueue.shift();
+
+        // Capture non-blocking preview snapshot every 2nd chunk for Desk Program Monitor
+        let previewFrame = '';
+        if (broadcastCanvas && (item.index % 2 === 0)) {
+            previewFrame = await captureCanvasPreviewAsync();
+        }
+
+        const chunkFormData = new FormData();
+        chunkFormData.append('session_id', activeSessionId);
+        chunkFormData.append('chunk_index', item.index);
+        chunkFormData.append('video_chunk', item.blob, `chunk_${item.index}.webm`);
+        if (previewFrame) {
+            chunkFormData.append('preview_frame', previewFrame);
+        }
+
+        let shouldRetry = false;
+        try {
+            const res = await fetch('/api/live/stream-chunk/', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrftoken },
+                body: chunkFormData
+            });
+            if (!res.ok) {
+                throw new Error(`HTTP ${res.status}`);
+            }
+            const data = await res.json();
+            const countBadge = document.getElementById('relayPacketCountBadge');
+            const statusText = document.getElementById('relayStatusText');
+            const healthDot = document.getElementById('relayHealthDot');
+
+            if (data.success) {
+                if (countBadge) countBadge.textContent = `${item.index + 1} chunks`;
+                if (statusText) statusText.textContent = 'Transmitting LIVE to RTMP!';
+                if (healthDot) {
+                    healthDot.style.background = '#10b981';
+                    healthDot.style.boxShadow = '0 0 8px #10b981';
+                }
+            } else if (data.session_status && data.session_status !== 'live') {
+                stopPolling();
+                stopRecordingAndSave();
+            } else if (data.error && data.error.includes('FFmpeg')) {
+                if (statusText) statusText.textContent = 'Server warning: ' + data.error;
+                if (healthDot) healthDot.style.background = '#f59e0b';
+            }
+        } catch (err) {
+            console.warn(`Real-time chunk #${item.index} push error:`, err);
+            const retries = item.retries || 0;
+            if (retries < 3 && sessionStatus === 'live') {
+                item.retries = retries + 1;
+                liveChunkQueue.unshift(item);
+                shouldRetry = true;
+            }
+        } finally {
+            isUploadingLiveChunk = false;
+            if (liveChunkQueue.length && sessionStatus === 'live') {
+                if (shouldRetry) {
+                    setTimeout(processLiveChunkQueue, 250);
+                } else {
+                    processLiveChunkQueue();
+                }
+            }
+        }
+    }
+
+    function startRecording() {
+        if (!mediaStream) return;
+        recordedChunks = [];
+        liveChunkIndex = 0;
+        liveChunkQueue.length = 0;
+
+        // Ensure continuous 30fps canvas compositor is running
+        startCanvasCompositor();
+
+        // Composite stream with TV graphics overlays burned directly into the video
+        let streamToRecord = null;
+        if (broadcastCanvas && typeof broadcastCanvas.captureStream === 'function') {
+            try {
+                const canvasStream = broadcastCanvas.captureStream(30);
+                const audioTracks = mediaStream.getAudioTracks();
+                if (audioTracks.length > 0) {
+                    canvasStream.addTrack(audioTracks[0]);
+                }
+                streamToRecord = canvasStream;
+            } catch (err) {
+                console.warn('Canvas captureStream error, fallback to raw camera:', err);
+                streamToRecord = mediaStream;
+            }
+        }
+        if (!streamToRecord) {
+            streamToRecord = mediaStream;
+        }
+
+        const preferredMimes = [
+            'video/webm;codecs=h264,opus',
+            'video/x-matroska;codecs=avc1,opus',
+            'video/webm;codecs=vp9,opus',
+            'video/webm;codecs=vp8,opus',
+            'video/webm'
+        ];
+        const candidateMimes = (typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function')
+            ? preferredMimes.filter(m => MediaRecorder.isTypeSupported(m))
+            : [];
+
+        mediaRecorder = null;
+        for (const mime of candidateMimes) {
+            try {
+                mediaRecorder = new MediaRecorder(streamToRecord, {
+                    mimeType: mime,
+                    videoBitsPerSecond: 2500000,
+                    audioBitsPerSecond: 128000
+                });
+                break;
+            } catch (err) {
+                console.warn(`MediaRecorder init failed for ${mime}:`, err);
+            }
+        }
+        if (!mediaRecorder) {
+            try {
+                mediaRecorder = new MediaRecorder(streamToRecord, {
+                    videoBitsPerSecond: 2500000,
+                    audioBitsPerSecond: 128000
+                });
+            } catch (e) {
+                try {
+                    mediaRecorder = new MediaRecorder(streamToRecord);
+                } catch (err) {
+                    console.warn('MediaRecorder unsupported:', err);
+                    return;
+                }
+            }
+        }
+
+        mediaRecorder.ondataavailable = (event) => {
+            if (event.data && event.data.size > 0) {
+                recordedChunks.push(event.data);
+                // Push chunk to VPS FFmpeg relay in real-time when LIVE
+                if (sessionStatus === 'live') {
+                    liveChunkQueue.push({ index: liveChunkIndex++, blob: event.data, retries: 0 });
+                    processLiveChunkQueue();
+                }
+            }
+        };
+        mediaRecorder.start(1000);
+    }
+
+    function stopRecordingAndSave() {
+        transitionToArchive();
+
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+            mediaRecorder.onstop = uploadRecording;
+            mediaRecorder.stop();
+        } else if (recordedChunks.length > 0) {
+            uploadRecording();
+        } else {
+            const archiveStatus = document.getElementById('archiveStatusText');
+            if (archiveStatus) {
+                archiveStatus.textContent = 'Broadcast completed. Recording was not captured.';
+            }
+        }
+    }
+
+    async function uploadRecording() {
+        if (!recordedChunks.length || !activeSessionId) return;
+        const blob = new Blob(recordedChunks, { type: 'video/webm' });
+        const formData = new FormData();
+        formData.append('session_id', activeSessionId);
+        formData.append('video_file', blob, `live_broadcast_${activeSessionId}.webm`);
+
+        const archiveStatus = document.getElementById('archiveStatusText');
+        if (archiveStatus) {
+            archiveStatus.textContent = 'Uploading broadcast recording to Nandi Live Newsroom...';
+        }
+
+        try {
+            const res = await fetch('/api/live/save-recording/', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrftoken },
+                body: formData
+            });
+            const data = await res.json();
+            if (data.success && archiveStatus) {
+                if (data.news_id) {
+                    archiveStatus.innerHTML = '✅ Video successfully archived! News item <strong>#' + data.news_id + '</strong> created for Visual Desk byte editing.';
+                } else {
+                    archiveStatus.innerHTML = '✅ Live broadcast recording saved successfully!';
+                }
+            }
+        } catch (err) {
+            if (archiveStatus) {
+                archiveStatus.textContent = 'Warning: Archive upload interrupted. Broadcast session ended.';
+            }
+        }
+    }
+
+    // Bootstrap Studio
+    function bootstrapStudio() {
+        const isRecActive = '{{ active_session.broadcast_type }}' === 'recorded';
+        if (isRecActive) {
+            setLiveMode('upload');
+        } else {
+            startCamera(currentFacingMode);
+        }
+
+        if (activeSessionId) {
+            if (sessionStatus === 'pending') {
+                transitionToPending();
+                startPolling();
+            } else if (sessionStatus === 'live') {
+                transitionToLive('{{ active_session.get_destination_display }}', '{{ active_session.started_at|date:"c" }}', isRecActive);
+                startPolling();
+            }
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootstrapStudio);
+    } else {
+        bootstrapStudio();
+    }
+})();
+</script>
+{% endblock %}
+

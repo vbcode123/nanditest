@@ -1,0 +1,1917 @@
+{% extends "social_media/base_social_media.html" %}
+{% load static %}
+
+{% block title %}Live Broadcast Control Room — Nandi Live{% endblock %}
+{% block page_title %}🔴 Master Control Room (MCR Live){% endblock %}
+
+{% block content %}
+<div class="mcr-container">
+    {% csrf_token %}
+    <!-- MCR Header Strip -->
+    <div class="mcr-header">
+        <div class="mcr-brand-info">
+            <div class="mcr-title-row">
+                <span id="mcrStateIndicator" class="mcr-badge {% if active_broadcast %}mcr-badge-live{% else %}mcr-badge-standby{% endif %}">
+                    <span class="mcr-dot"></span>
+                    <span id="mcrStateText">{% if active_broadcast %}BROADCAST ON AIR{% else %}TRANSMISSION STANDBY{% endif %}</span>
+                </span>
+                <span class="mcr-station">Nandi Live 24x7 News Desk</span>
+            </div>
+            <div class="mcr-subtitle">Central Gateway for Field Reporters • YouTube & Facebook Live Streaming Control</div>
+        </div>
+
+        <div class="mcr-status-actions">
+            <div class="rtmp-destination-status">
+                <span class="rtmp-chip {% if area_channels %}configured{% endif %}" title="Area-wise Channels Configured">
+                    📍 Areas: {{ area_channels|length }} Channel{{ area_channels|length|pluralize }}
+                </span>
+                <span class="rtmp-chip {% if setting.youtube_stream_key %}configured{% endif %}" title="Default YouTube Live Stream Key">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                    </svg>
+                    Default YT: {% if setting.youtube_stream_key %}Ready{% else %}Not Set{% endif %}
+                </span>
+            </div>
+            {% if can_manage_stream_keys %}
+            <a href="{% url 'social_media_live_settings' %}" class="btn-mcr-settings">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+                <span>Stream Keys (YT/FB)</span>
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Active On-Air Broadcast Console (Only visible when a session is active) -->
+    <div id="activeBroadcastPanel" class="active-broadcast-panel" style="{% if not active_broadcast %}display: none;{% endif %}">
+        <div class="active-top-strip">
+            <div class="active-pulse-wrap">
+                <span class="live-recording-dot"></span>
+                <div>
+                    <div class="active-broadcast-title">ON-AIR LIVE BROADCAST IN PROGRESS</div>
+                    <div class="active-broadcast-sub" id="activeReporterMeta">
+                        {% if active_broadcast %}
+                        <strong>{% if active_broadcast.reporter %}{{ active_broadcast.reporter.name }}{% else %}Newsroom Desk{% endif %}</strong> ({{ active_broadcast.district|default:"Main" }}) &bull; Channel: <strong>{{ active_broadcast.target_channel_name|default:active_broadcast.get_destination_display }}</strong> &bull; {{ active_broadcast.get_destination_display }}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="active-controls-header">
+                <div class="on-air-timer">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    <span id="onAirTimer">00:00:00</span>
+                </div>
+                <button type="button" id="btnEmergencyKill" class="btn-kill-switch" title="Immediately cut live stream and revoke broadcast" data-session-id="{{ active_broadcast.id|default:'' }}">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"></polygon>
+                        <line x1="15" y1="9" x2="9" y2="15"></line>
+                        <line x1="9" y1="9" x2="15" y2="15"></line>
+                    </svg>
+                    <span>EMERGENCY KILL SWITCH</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="active-body-grid">
+            <!-- Left: On-Air Live Video Program Monitor Screen -->
+            <div class="active-monitor-box">
+                <div class="box-label" style="display: flex; align-items: center; justify-content: space-between;">
+                    <span>PROGRAM MONITOR (REPORTER LIVE SCREEN)</span>
+                    <span style="display: inline-flex; align-items: center; gap: 5px; background: rgba(220, 38, 38, 0.2); color: #f87171; border: 1px solid rgba(220, 38, 38, 0.4); padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 800;">
+                        <span style="width: 6px; height: 6px; background: #ef4444; border-radius: 50%; box-shadow: 0 0 6px #ef4444;"></span>
+                        LIVE FEED
+                    </span>
+                </div>
+                <div class="monitor-screen-container" style="position: relative; width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 8px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 8px 24px rgba(0,0,0,0.6);">
+                    <img id="mcrLivePreviewImg" src="" alt="Live Video Monitor" style="width: 100%; height: 100%; object-fit: contain; display: none;">
+                    <div id="mcrMonitorPlaceholder" style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #94a3b8; font-size: 13px; gap: 12px; background: radial-gradient(circle at center, #1e293b 0%, #0b0f19 100%);">
+                        <div class="monitor-radar-pulse" style="width: 38px; height: 38px; border: 3px solid #38bdf8; border-top-color: transparent; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+                        <span style="font-weight: 600;">Connecting to Reporter's On-Air Live Video Screen...</span>
+                        <span style="font-size: 11px; color: #64748b;">(Video + Logo + Reporter Tag + Breaking News Strap)</span>
+                    </div>
+                </div>
+                <div class="monitor-meta-strip" style="margin-top: 8px; display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: #64748b;">
+                    <span>📺 Resolution: <strong>1280x720 Broadcast HD</strong></span>
+                    <span id="mcrMonitorStatus" style="color: #10b981;">● Screen Sync: Standby</span>
+                </div>
+            </div>
+
+            <!-- Right: On-Air Lower Third & Desk Talkback Controls -->
+            <div class="active-controls-col" style="display: flex; flex-direction: column; gap: 14px;">
+                <!-- Headline on Air -->
+                <div class="active-headline-box">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <div class="box-label" style="margin: 0;">ON-AIR LOWER THIRD HEADLINE</div>
+                        <span id="mcrHeadlineSuccess" style="display: none; font-size: 11px; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.15); padding: 2px 8px; border-radius: 6px; border: 1px solid rgba(16, 185, 129, 0.3);">
+                            ✔ Headline Updated on Live Stream!
+                        </span>
+                    </div>
+                    <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+                        <input type="text" id="mcrHeadlineInput" class="form-input" style="flex: 1; background: #0f172a; color: #fff; border: 1.5px solid #334155; border-radius: 6px; padding: 8px 12px; font-size: 13.5px; font-family: 'Noto Sans Oriya', 'Nirmala UI', 'Kalinga', 'Inter', sans-serif;" value="{% if active_broadcast %}{{ active_broadcast.headline }}{% endif %}" placeholder="Type Odia / English headline to push on air...">
+                        <button type="button" id="btnMcrUpdateHeadline" class="btn-primary-action btn-sm" style="background: linear-gradient(135deg, #e11d48, #be123c); white-space: nowrap; padding: 8px 14px; font-size: 12.5px; font-weight: 700; border-radius: 6px; border: none; cursor: pointer;">
+                            ⚡ Push to Live
+                        </button>
+                    </div>
+                    <div id="activeHeadlineText" class="headline-display" style="display: none;">
+                        {% if active_broadcast %}{{ active_broadcast.headline }}{% endif %}
+                    </div>
+                    <div class="active-actions-row">
+                        <button type="button" id="btnNormalEnd" class="btn-normal-end" data-session-id="{{ active_broadcast.id|default:'' }}">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                                <rect x="5" y="5" width="14" height="14" rx="2"></rect>
+                            </svg>
+                            <span>Conclude Live Broadcast</span>
+                        </button>
+                    </div>
+                    <!-- RTMP Streaming Relay Status Strip -->
+                    <div id="mcrRelayStatusBox" style="margin-top: 10px; padding: 6px 12px; background: rgba(30, 41, 59, 0.7); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 6px; font-size: 12px; color: #94a3b8; display: flex; align-items: center; justify-content: space-between;">
+                        <span id="mcrRelayStatusText">📡 RTMP Live Feed: Monitoring pipeline...</span>
+                        <span id="mcrRelayBadge" style="color: #10b981; font-weight: bold; font-family: monospace;">ONLINE</span>
+                    </div>
+                </div>
+
+                <!-- Desk Prompter & Talkback Controls -->
+                <div class="active-talkback-box">
+                    <div class="box-label">DESK-TO-REPORTER PROMPTER & TALKBACK</div>
+                    <div class="cue-quick-buttons">
+                        <button type="button" class="btn-cue-chip" data-cue="Wrap Up in 30 Seconds">Wrap Up 30s</button>
+                        <button type="button" class="btn-cue-chip" data-cue="Show Crowd & Surroundings">Show Ground View</button>
+                        <button type="button" class="btn-cue-chip" data-cue="Hold Camera Steady">Hold Steady</button>
+                        <button type="button" class="btn-cue-chip" data-cue="Speak Louder & Clear">Mic Voice Up</button>
+                        <button type="button" class="btn-cue-chip" data-cue="Coming to Studio Anchor next">Anchor Next</button>
+                    </div>
+
+                    <div class="cue-input-row">
+                        <input type="text" id="customCueInput" class="form-input cue-input" placeholder="Type custom cue to reporter's screen...">
+                        <button type="button" id="btnSendCue" class="btn-send-cue" data-session-id="{{ active_broadcast.id|default:'' }}">
+                            Send Cue &rarr;
+                        </button>
+                    </div>
+                    <div id="cueSentNotice" class="cue-notice" style="display: none;">✅ Cue sent to reporter screen!</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pre-Recorded Video Broadcast Console (Simulated Live) -->
+    <div class="mcr-recorded-card">
+        <div class="recorded-card-header" onclick="toggleRecordedConsole()">
+            <div class="recorded-title-wrap">
+                <span class="recorded-icon-badge">🎬</span>
+                <div>
+                    <h3 class="recorded-title">Broadcast Pre-Recorded Video to YouTube Live</h3>
+                    <p class="recorded-subtitle">Stream an edited news package, ground zero video report, or custom MP4 file directly to YouTube Live with official TV graphics (Nandi Live Logo, 🔴 LIVE badge & Breaking News strap).</p>
+                </div>
+            </div>
+            <button type="button" class="btn-toggle-collapse" id="btnToggleRecorded">
+                <span id="recordedToggleText">▲ Live Video Console</span>
+            </button>
+        </div>
+
+        <div id="recordedConsoleBody" class="recorded-console-body">
+            <!-- Tabs: Select News Story vs Upload Custom File -->
+            <div class="source-tabs">
+                <button type="button" class="source-tab active" id="tabNewsStory" onclick="switchSourceTab('news')">
+                    📰 Choose from Newsroom Stories
+                </button>
+                <button type="button" class="source-tab" id="tabUploadFile" onclick="switchSourceTab('upload')">
+                    📁 Upload MP4 / Video File
+                </button>
+            </div>
+
+            <!-- Form Content -->
+            <form id="recordedBroadcastForm" onsubmit="return false;" class="recorded-form-grid">
+                <!-- Left: Video Source Selection -->
+                <div class="form-group-wrap">
+                    <!-- If News Story Tab -->
+                    <div id="newsSelectSection">
+                        <label class="form-label">Select News Video Story:</label>
+                        <select id="recNewsId" class="mcr-input select-styled" onchange="handleNewsStorySelected(this)">
+                            <option value="">-- Choose a Video Story from Newsroom --</option>
+                            {% for item in recent_news_videos %}
+                            <option value="{{ item.id }}" data-headline="{{ item.headline }}" data-district="{{ item.district }}">
+                                [{{ item.district|default:"Odisha" }}] {{ item.headline|truncatechars:65 }} {% if item.reporter %}(By {{ item.reporter.name }}){% endif %}
+                            </option>
+                            {% empty %}
+                            <option value="" disabled>No recent video stories available in database</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- If Upload Tab -->
+                    <div id="uploadFileSection" style="display: none;">
+                        <label class="form-label">Upload Video File (MP4 / WebM / MOV):</label>
+                        <input type="file" id="recVideoUpload" accept="video/mp4,video/webm,video/quicktime,video/mkv" class="mcr-file-input">
+                        <span class="help-hint">Recommended: 1080p / 720p H.264 MP4 with sound</span>
+                    </div>
+
+                    <div class="form-row-2col" style="margin-top: 14px;">
+                        <div>
+                            <label class="form-label">Area / District (Routes to Area Channel):</label>
+                            <input type="text" id="recDistrict" list="areaChannelSuggestions" placeholder="e.g. BBSR, Cuttack" class="mcr-input">
+                            <datalist id="areaChannelSuggestions">
+                                {% for area in area_channels %}
+                                {% if area.is_active %}
+                                <option value="{{ area.area_name }}">{{ area.channel_name }}</option>
+                                {% endif %}
+                                {% endfor %}
+                            </datalist>
+                        </div>
+                        <div>
+                            <label class="form-label">Stream Destination:</label>
+                            <select id="recDestination" class="mcr-input select-styled">
+                                <option value="youtube">YouTube Live</option>
+                                <option value="facebook">Facebook Live</option>
+                                <option value="youtube_facebook">YouTube & Facebook</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: On-Air Branding & Launch -->
+                <div class="form-group-wrap">
+                    <div>
+                        <label class="form-label">On-Air Lower-Third Headline:</label>
+                        <textarea id="recHeadline" rows="2" placeholder="Headline displayed in breaking news strap on YouTube..." class="mcr-input" style="resize: vertical;"></textarea>
+                    </div>
+
+                    <div class="branding-checkbox-card" style="margin-top: 12px;">
+                        <label class="custom-checkbox-row">
+                            <input type="checkbox" id="recOverlayGraphics" checked>
+                            <span class="chk-label-bold">📺 Burn Official Nandi Live TV Branding on Stream</span>
+                        </label>
+                        <p class="chk-desc">Automatically overlays Nandi Live logo (top-right), 🔴 LIVE badge (top-left), and red Breaking News strap (bottom) in 1280x720 Broadcast HD.</p>
+                    </div>
+
+                    <div style="margin-top: 16px;">
+                        <button type="button" id="btnLaunchRecorded" class="btn-launch-broadcast" onclick="launchRecordedLive()">
+                            <span class="live-dot-icon"></span>
+                            <span>🔴 Start Live Broadcast to YouTube</span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Grid: Incoming Live Requests & Recent Broadcasts -->
+    <div class="mcr-main-grid">
+        <!-- Left Column: Incoming Live Requests -->
+        <div class="mcr-section-card">
+            <div class="section-card-header">
+                <div class="section-card-title">
+                    <span class="request-count-badge" id="pendingCountBadge">{{ pending_sessions.count|default:"0" }}</span>
+                    <span>Incoming Field Live Requests</span>
+                </div>
+                <button type="button" id="btnManualRefresh" class="btn-icon-refresh" title="Refresh Requests">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="23 4 23 10 17 10"></polyline>
+                        <polyline points="1 20 1 14 7 14"></polyline>
+                        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <div id="pendingRequestsContainer" class="requests-list">
+                {% if pending_sessions %}
+                    {% for s in pending_sessions %}
+                    <div class="request-item" id="requestItem_{{ s.id }}">
+                        <div class="request-header-row">
+                            <div class="reporter-avatar-tag">
+                                <div class="avatar-circle">{% if s.reporter %}{{ s.reporter.name|slice:":1" }}{% else %}D{% endif %}</div>
+                                <div>
+                                    <div class="rep-name">{% if s.reporter %}{{ s.reporter.name }}{% else %}Newsroom Desk{% endif %}</div>
+                                    <div class="rep-meta">{{ s.district }} &bull; {% if s.reporter %}{{ s.reporter.reporter_id }}{% else %}DESK{% endif %}{% if s.target_channel_name %} &bull; 📺 {{ s.target_channel_name }}{% endif %}</div>
+                                </div>
+                            </div>
+                            <span class="time-elapsed">{{ s.created_at|timesince }} ago</span>
+                        </div>
+
+                        <div class="request-headline">
+                            {% if s.broadcast_type == 'recorded' %}
+                            <span style="display: inline-block; background: #e0f2fe; color: #0369a1; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 800; border: 1px solid #bae6fd; margin-right: 6px;">📁 RECORDED VIDEO LIVE</span>
+                            {% if s.recorded_file %}<a href="{{ s.recorded_file.url }}" target="_blank" style="font-size: 11px; color: #0284c7; text-decoration: underline; margin-right: 8px;">▶ Preview Video</a>{% endif %}
+                            {% endif %}
+                            "{{ s.headline }}"
+                        </div>
+
+                        <div class="request-approval-bar">
+                            <div class="dest-select-wrap">
+                                <label class="dest-label">Stream To:</label>
+                                <select id="destSelect_{{ s.id }}" class="dest-select">
+                                    <option value="youtube">YouTube Live</option>
+                                    <option value="facebook">Facebook Live</option>
+                                    <option value="youtube_facebook">YouTube & Facebook</option>
+                                </select>
+                            </div>
+
+                            <button type="button" class="btn-approve-live" data-session-id="{{ s.id }}" onclick="approveLive('{{ s.id }}', this)">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                                <span>Approve & Go Live</span>
+                            </button>
+                            <button type="button" class="btn-reject-live" data-session-id="{{ s.id }}" onclick="stopBroadcast('{{ s.id }}', 'Rejected by Social Media Desk')">
+                                ✕
+                            </button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div id="noPendingNotice" class="no-requests-box">
+                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.8">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                        <p class="mt-2 font-bold text-slate-700">No Pending Live Requests</p>
+                        <p class="text-xs text-slate-500">When field reporters tap "Request Live Broadcast", their feed alert appears here instantly.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Right Column: Recent Broadcast Archives -->
+        <div class="mcr-section-card">
+            <div class="section-card-header">
+                <div class="section-card-title">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    <span>Recent Broadcast Archives</span>
+                </div>
+            </div>
+
+            <div class="archives-table-wrap">
+                {% if recent_sessions %}
+                <table class="mcr-table">
+                    <thead>
+                        <tr>
+                            <th>Reporter</th>
+                            <th>Headline</th>
+                            <th>Target</th>
+                            <th>Duration</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in recent_sessions %}
+                        <tr>
+                            <td>
+                                <div class="font-bold text-slate-800">{% if r.reporter %}{{ r.reporter.name }}{% else %}Newsroom Desk{% endif %}</div>
+                                <div class="text-xs text-slate-500">{{ r.district }}{% if r.target_channel_name %} &bull; {{ r.target_channel_name }}{% endif %}</div>
+                            </td>
+                            <td>
+                                <div class="headline-cell" title="{{ r.headline }}">{{ r.headline }}</div>
+                                <div class="text-xs text-slate-400">{{ r.ended_at|date:"d M, H:i" }}</div>
+                            </td>
+                            <td>
+                                <span class="dest-tag">{{ r.get_destination_display }}</span>
+                            </td>
+                            <td>
+                                <span class="font-mono text-xs font-semibold">{{ r.duration_seconds }}s</span>
+                            </td>
+                            <td>
+                                {% if r.recorded_file %}
+                                <a href="{{ r.recorded_file.url }}" target="_blank" class="btn-table-action" title="Download on-air recording">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="7 10 12 15 17 10"></polyline>
+                                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                                    </svg>
+                                    <span>Watch</span>
+                                </a>
+                                {% else %}
+                                <span class="text-xs text-slate-400">Archived</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="no-requests-box">
+                    <p class="text-xs text-slate-500">No completed live sessions recorded yet.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* MCR Control Room Styling */
+.mcr-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 18px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.mcr-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #0f172a;
+    color: #fff;
+    padding: 16px 24px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.14);
+}
+
+.mcr-title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.mcr-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+}
+
+.mcr-badge-standby {
+    background: rgba(148, 163, 184, 0.15);
+    color: #cbd5e1;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+.mcr-badge-live {
+    background: #dc2626;
+    color: #ffffff;
+    border: 1px solid #ef4444;
+    animation: livePulse 1.8s infinite;
+}
+
+@keyframes livePulse {
+    0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.6); }
+    70% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+}
+
+.mcr-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.mcr-station {
+    font-size: 14px;
+    font-weight: 700;
+    color: #94a3b8;
+}
+
+.mcr-subtitle {
+    font-size: 13px;
+    color: #64748b;
+    margin-top: 4px;
+}
+
+.mcr-status-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.rtmp-destination-status {
+    display: flex;
+    gap: 8px;
+}
+
+.rtmp-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(255,255,255,0.06);
+    color: #94a3b8;
+    border: 1px solid rgba(255,255,255,0.1);
+}
+
+.rtmp-chip.configured {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+    border-color: rgba(16, 185, 129, 0.3);
+}
+
+.btn-mcr-settings {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #1e293b;
+    color: #f1f5f9;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid #334155;
+    transition: all 0.2s;
+}
+
+.btn-mcr-settings:hover {
+    background: #334155;
+    color: #fff;
+}
+
+/* Active Broadcast Panel */
+.active-broadcast-panel {
+    background: #111827;
+    border: 2px solid #ef4444;
+    border-radius: 14px;
+    padding: 20px 24px;
+    color: #fff;
+    box-shadow: 0 6px 20px rgba(220, 38, 38, 0.2);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.active-top-strip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.active-pulse-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.live-recording-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #ef4444;
+    animation: livePulse 1.2s infinite;
+}
+
+.active-broadcast-title {
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    color: #fca5a5;
+}
+
+.active-broadcast-sub {
+    font-size: 13px;
+    color: #cbd5e1;
+}
+
+.active-controls-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.on-air-timer {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0,0,0,0.5);
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-family: monospace;
+    font-size: 16px;
+    font-weight: 800;
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.btn-kill-switch {
+    background: #dc2626;
+    color: #fff;
+    border: 1px solid #ef4444;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4);
+    transition: all 0.2s;
+}
+
+.btn-kill-switch:hover {
+    background: #991b1b;
+}
+
+.active-body-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 20px;
+}
+
+@media (max-width: 900px) {
+    .active-body-grid { grid-template-columns: 1fr; }
+}
+
+.box-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    color: #94a3b8;
+    margin-bottom: 8px;
+}
+
+.active-headline-box {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.headline-display {
+    font-size: 16px;
+    font-weight: 800;
+    color: #f8fafc;
+    line-height: 1.4;
+    margin-bottom: 14px;
+}
+
+.active-actions-row {
+    display: flex;
+    gap: 10px;
+}
+
+.btn-normal-end {
+    background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+    color: #ffffff;
+    border: 1px solid #f97316;
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 14px rgba(234, 88, 12, 0.45);
+    transition: all 0.2s ease-in-out;
+}
+
+.btn-normal-end:hover {
+    background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+    box-shadow: 0 6px 18px rgba(234, 88, 12, 0.6);
+    transform: translateY(-1px);
+    color: #ffffff;
+}
+
+.btn-normal-end:active {
+    transform: translateY(1px);
+    box-shadow: 0 2px 8px rgba(234, 88, 12, 0.3);
+}
+
+/* Talkback Box */
+.active-talkback-box {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.cue-quick-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.btn-cue-chip {
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: #cbd5e1;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-cue-chip:hover {
+    background: #0284c7;
+    border-color: #0284c7;
+    color: #fff;
+}
+
+.cue-input-row {
+    display: flex;
+    gap: 8px;
+}
+
+.cue-input {
+    flex: 1;
+    background: #0b0f19;
+    border: 1px solid #334155;
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    outline: none;
+}
+
+.cue-input:focus {
+    border-color: #38bdf8;
+}
+
+.btn-send-cue {
+    background: #0284c7;
+    color: #fff;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.btn-send-cue:hover {
+    background: #0369a1;
+}
+
+.cue-notice {
+    font-size: 12px;
+    font-weight: 700;
+    color: #34d399;
+}
+
+/* Main Two Columns Grid */
+.mcr-main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+@media (max-width: 992px) {
+    .mcr-main-grid { grid-template-columns: 1fr; }
+}
+
+.mcr-section-card {
+    background: #ffffff;
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+    border: 1px solid #e2e8f0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.section-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.section-card-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+.request-count-badge {
+    background: #dc2626;
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.btn-icon-refresh {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #64748b;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-icon-refresh:hover {
+    color: #0284c7;
+    border-color: #0284c7;
+}
+
+/* Requests List */
+.requests-list {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-height: 540px;
+    overflow-y: auto;
+}
+
+.request-item {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-left: 4px solid #f59e0b;
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+}
+
+.request-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.reporter-avatar-tag {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.avatar-circle {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #0284c7;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 14px;
+}
+
+.rep-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.rep-meta {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.time-elapsed {
+    font-size: 11px;
+    font-weight: 600;
+    color: #94a3b8;
+}
+
+.request-headline {
+    font-size: 14px;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1.4;
+    background: #f8fafc;
+    padding: 8px 12px;
+    border-radius: 6px;
+}
+
+.request-approval-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.dest-select-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+}
+
+.dest-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+}
+
+.dest-select {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #0f172a;
+    background: #fff;
+    outline: none;
+}
+
+.btn-approve-live {
+    background: #16a34a;
+    color: #fff;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+    transition: background 0.2s;
+    white-space: nowrap;
+}
+
+.btn-approve-live:hover {
+    background: #15803d;
+}
+
+.btn-reject-live {
+    background: #fee2e2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-weight: 800;
+    transition: all 0.2s;
+}
+
+.btn-reject-live:hover {
+    background: #dc2626;
+    color: #fff;
+}
+
+.no-requests-box {
+    text-align: center;
+    padding: 40px 20px;
+}
+
+/* Archives Table */
+.archives-table-wrap {
+    overflow-x: auto;
+}
+
+.mcr-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.mcr-table th {
+    background: #f8fafc;
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 800;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.mcr-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+}
+
+.headline-cell {
+    max-width: 200px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.dest-tag {
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+}
+
+.btn-table-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 4px 10px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid #cbd5e1;
+}
+
+.btn-table-action:hover {
+    background: #0284c7;
+    color: #fff;
+    border-color: #0284c7;
+}
+
+/* Pre-Recorded Video Broadcast Console */
+.mcr-recorded-card {
+    background: #0f172a;
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    border-radius: 12px;
+    margin-bottom: 24px;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+.recorded-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    background: linear-gradient(90deg, rgba(30, 41, 59, 0.8) 0%, rgba(15, 23, 42, 0.95) 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    cursor: pointer;
+    user-select: none;
+}
+
+.recorded-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.recorded-icon-badge {
+    font-size: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    background: rgba(220, 38, 38, 0.15);
+    border: 1px solid rgba(220, 38, 38, 0.4);
+    border-radius: 10px;
+}
+
+.recorded-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: #f8fafc;
+    margin: 0;
+    letter-spacing: 0.3px;
+}
+
+.recorded-subtitle {
+    font-size: 12px;
+    color: #94a3b8;
+    margin: 3px 0 0 0;
+}
+
+.btn-toggle-collapse {
+    background: rgba(255, 255, 255, 0.08);
+    color: #cbd5e1;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-toggle-collapse:hover {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+}
+
+.recorded-console-body {
+    padding: 20px;
+    background: rgba(15, 23, 42, 0.6);
+}
+
+.source-tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 12px;
+}
+
+.source-tab {
+    background: rgba(255, 255, 255, 0.05);
+    color: #94a3b8;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.source-tab.active {
+    background: #0284c7;
+    color: #fff;
+    border-color: #38bdf8;
+    box-shadow: 0 0 12px rgba(2, 132, 199, 0.4);
+}
+
+.recorded-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+@media (max-width: 850px) {
+    .recorded-form-grid { grid-template-columns: 1fr; }
+}
+
+.form-group-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.form-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 800;
+    color: #cbd5e1;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+}
+
+.mcr-input {
+    width: 100%;
+    background: #1e293b;
+    border: 1px solid #475569;
+    color: #f8fafc;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: inherit;
+    box-sizing: border-box;
+    transition: all 0.2s;
+}
+
+.mcr-input:focus {
+    outline: none;
+    border-color: #38bdf8;
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.3);
+}
+
+.select-styled {
+    cursor: pointer;
+}
+
+.mcr-file-input {
+    width: 100%;
+    padding: 8px;
+    background: #1e293b;
+    border: 1px dashed #475569;
+    border-radius: 8px;
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+.help-hint {
+    display: block;
+    font-size: 11px;
+    color: #64748b;
+    margin-top: 4px;
+}
+
+.form-row-2col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.branding-checkbox-card {
+    background: rgba(30, 41, 59, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    padding: 12px;
+}
+
+.custom-checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.chk-label-bold {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f1f5f9;
+}
+
+.chk-desc {
+    font-size: 11px;
+    color: #94a3b8;
+    margin: 4px 0 0 24px;
+    line-height: 1.4;
+}
+
+.btn-launch-broadcast {
+    width: 100%;
+    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+    color: #fff;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(220, 38, 38, 0.4);
+    transition: all 0.2s;
+}
+
+.btn-launch-broadcast:hover {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    box-shadow: 0 6px 20px rgba(220, 38, 38, 0.6);
+    transform: translateY(-1px);
+}
+
+.btn-launch-broadcast:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+</style>
+
+<script>
+(function() {
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    const csrftoken = getCookie('csrftoken');
+
+    // DOM Elements
+    const activeBroadcastPanel = document.getElementById('activeBroadcastPanel');
+    const mcrStateIndicator = document.getElementById('mcrStateIndicator');
+    const mcrStateText = document.getElementById('mcrStateText');
+    const activeHeadlineText = document.getElementById('activeHeadlineText');
+    const activeReporterMeta = document.getElementById('activeReporterMeta');
+    const onAirTimer = document.getElementById('onAirTimer');
+    const btnEmergencyKill = document.getElementById('btnEmergencyKill');
+    const btnNormalEnd = document.getElementById('btnNormalEnd');
+    const customCueInput = document.getElementById('customCueInput');
+    const btnSendCue = document.getElementById('btnSendCue');
+    const cueSentNotice = document.getElementById('cueSentNotice');
+    const pendingRequestsContainer = document.getElementById('pendingRequestsContainer');
+    const pendingCountBadge = document.getElementById('pendingCountBadge');
+    const btnManualRefresh = document.getElementById('btnManualRefresh');
+
+    let currentLiveSessionId = {% if active_broadcast %}{{ active_broadcast.id }}{% else %}null{% endif %};
+    let timerInterval = null;
+    let liveStartTime = null;
+
+    // Start Live Timer
+    function startTimer(startedAtIso) {
+        liveStartTime = startedAtIso ? new Date(startedAtIso) : new Date();
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            if (!liveStartTime) return;
+            const diff = Math.floor((new Date() - liveStartTime) / 1000);
+            const hrs = String(Math.floor(diff / 3600)).padStart(2, '0');
+            const mins = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+            const secs = String(diff % 60).padStart(2, '0');
+            onAirTimer.textContent = `${hrs}:${mins}:${secs}`;
+        }, 1000);
+    }
+
+    function getCsrfToken() {
+        const input = document.querySelector('[name=csrfmiddlewaretoken]');
+        if (input && input.value) return input.value;
+        return getCookie('csrftoken') || '';
+    }
+
+    // Approve Live Request
+    async function approveLive(sessionId, btnElement) {
+        if (!sessionId) return;
+        const destSelect = document.getElementById(`destSelect_${sessionId}`);
+        const destination = destSelect ? destSelect.value : 'youtube';
+
+        const originalHtml = btnElement ? btnElement.innerHTML : '';
+        if (btnElement) {
+            btnElement.disabled = true;
+            btnElement.innerHTML = `<span>Going Live...</span>`;
+        }
+
+        const formData = new FormData();
+        formData.append('session_id', sessionId);
+        formData.append('destination', destination);
+        const token = getCsrfToken();
+        if (token) {
+            formData.append('csrfmiddlewaretoken', token);
+        }
+
+        try {
+            const headers = {};
+            if (token) headers['X-CSRFToken'] = token;
+
+            const res = await fetch('/api/live/approve/', {
+                method: 'POST',
+                headers: headers,
+                body: formData
+            });
+            let data;
+            try {
+                data = await res.json();
+            } catch (jsonErr) {
+                const text = await res.text();
+                console.error('Non-JSON approval response:', text);
+                data = { success: false, error: 'Server error (' + res.status + '): ' + (text ? text.slice(0, 100) : 'Invalid response') };
+            }
+
+            if (data.success) {
+                currentLiveSessionId = sessionId;
+                if (btnElement) {
+                    btnElement.innerHTML = `<span>✔ On-Air!</span>`;
+                }
+                showActiveBroadcast(data);
+                refreshPending();
+            } else {
+                alert('Approval notice: ' + (data.error || 'Unknown error'));
+                if (btnElement) {
+                    btnElement.disabled = false;
+                    btnElement.innerHTML = originalHtml;
+                }
+            }
+        } catch (e) {
+            console.error('Approval request failed:', e);
+            alert('Approval network error: ' + (e.message || e));
+            if (btnElement) {
+                btnElement.disabled = false;
+                btnElement.innerHTML = originalHtml;
+            }
+        }
+    }
+
+    // Stop / Kill Broadcast
+    async function stopBroadcast(sessionId, reason) {
+        if (!sessionId) return;
+        const formData = new FormData();
+        formData.append('session_id', sessionId);
+        formData.append('reason', reason);
+        const token = getCsrfToken();
+        if (token) {
+            formData.append('csrfmiddlewaretoken', token);
+        }
+
+        try {
+            const headers = {};
+            if (token) headers['X-CSRFToken'] = token;
+
+            const res = await fetch('/api/live/stop/', {
+                method: 'POST',
+                headers: headers,
+                body: formData
+            });
+            const data = await res.json();
+            if (data.success) {
+                hideActiveBroadcast();
+                refreshPending();
+            }
+        } catch (e) {
+            alert('Error stopping broadcast.');
+        }
+    }
+
+    // Send Cue to Reporter
+    async function sendCue(cueText) {
+        if (!currentLiveSessionId || !cueText) return;
+        const formData = new FormData();
+        formData.append('session_id', currentLiveSessionId);
+        formData.append('cue_text', cueText);
+        const token = getCsrfToken();
+        if (token) {
+            formData.append('csrfmiddlewaretoken', token);
+        }
+
+        try {
+            const headers = {};
+            if (token) headers['X-CSRFToken'] = token;
+
+            const res = await fetch('/api/live/cue/', {
+                method: 'POST',
+                headers: headers,
+                body: formData
+            });
+            const data = await res.json();
+            if (data.success) {
+                cueSentNotice.style.display = 'block';
+                setTimeout(() => { cueSentNotice.style.display = 'none'; }, 2500);
+                customCueInput.value = '';
+            }
+        } catch (e) {
+            console.warn('Cue dispatch error:', e);
+        }
+    }
+
+    let previewMonitorInterval = null;
+
+    function updateMonitorImage(previewData) {
+        if (!previewData) return;
+        const previewImg = document.getElementById('mcrLivePreviewImg');
+        const placeholder = document.getElementById('mcrMonitorPlaceholder');
+        const monitorStatus = document.getElementById('mcrMonitorStatus');
+
+        if (previewImg) {
+            previewImg.src = previewData;
+            previewImg.style.display = 'block';
+        }
+        if (placeholder) placeholder.style.display = 'none';
+        if (monitorStatus) monitorStatus.innerHTML = '● Desk Monitor: <span style="color:#10b981;font-weight:bold;">LIVE SNAPSHOT (1s SYNC)</span>';
+    }
+
+    function startPreviewMonitor(sessionId) {
+        if (previewMonitorInterval) clearInterval(previewMonitorInterval);
+        previewMonitorInterval = setInterval(async () => {
+            if (!currentLiveSessionId) {
+                clearInterval(previewMonitorInterval);
+                previewMonitorInterval = null;
+                return;
+            }
+            try {
+                const res = await fetch(`/api/live/preview/${currentLiveSessionId}/`);
+                const resData = await res.json();
+                if (resData.success && resData.preview_frame) {
+                    updateMonitorImage(resData.preview_frame);
+                }
+            } catch (e) {
+                console.warn('Monitor frame fetch error:', e);
+            }
+        }, 1000);
+    }
+
+    function stopPreviewMonitor() {
+        if (previewMonitorInterval) {
+            clearInterval(previewMonitorInterval);
+            previewMonitorInterval = null;
+        }
+        const previewImg = document.getElementById('mcrLivePreviewImg');
+        const placeholder = document.getElementById('mcrMonitorPlaceholder');
+        const monitorStatus = document.getElementById('mcrMonitorStatus');
+        if (previewImg) {
+            previewImg.src = '';
+            previewImg.style.display = 'none';
+        }
+        if (placeholder) placeholder.style.display = 'flex';
+        if (monitorStatus) monitorStatus.textContent = '● Screen Sync: Standby';
+    }
+
+    function showActiveBroadcast(data) {
+        activeBroadcastPanel.style.display = 'flex';
+        mcrStateIndicator.className = 'mcr-badge mcr-badge-live';
+        mcrStateText.textContent = 'BROADCAST ON AIR';
+        if (data.headline) {
+            if (activeHeadlineText) activeHeadlineText.textContent = data.headline;
+            const mcrHeadlineInput = document.getElementById('mcrHeadlineInput');
+            if (mcrHeadlineInput && document.activeElement !== mcrHeadlineInput) {
+                mcrHeadlineInput.value = data.headline;
+            }
+        }
+        if (data.reporter_name) {
+            const channelTag = data.target_channel_name ? ` &bull; Channel: <strong>${data.target_channel_name}</strong>` : '';
+            activeReporterMeta.innerHTML = `<strong>${data.reporter_name}</strong> (${data.district || 'Main'})${channelTag} &bull; Target: <strong>${data.destination_display || data.destination || 'YouTube Live'}</strong>`;
+        }
+        btnEmergencyKill.dataset.sessionId = currentLiveSessionId;
+        btnNormalEnd.dataset.sessionId = currentLiveSessionId;
+        btnSendCue.dataset.sessionId = currentLiveSessionId;
+        startTimer(data.started_at);
+
+        // Update Live Program Video Screen Monitor
+        if (data.preview_frame) {
+            updateMonitorImage(data.preview_frame);
+        }
+        if (!previewMonitorInterval && currentLiveSessionId) {
+            startPreviewMonitor(currentLiveSessionId);
+        }
+
+        // Update RTMP Relay Status
+        if (data.relay) {
+            const relayText = document.getElementById('mcrRelayStatusText');
+            const relayBadge = document.getElementById('mcrRelayBadge');
+            if (relayText && relayBadge) {
+                if (!data.relay.ffmpeg_installed) {
+                    relayText.innerHTML = '⚠️ <strong>FFmpeg missing on VPS:</strong> Please run <code>sudo apt install -y ffmpeg</code>';
+                    relayBadge.textContent = 'FFMPEG MISSING';
+                    relayBadge.style.color = '#ef4444';
+                } else if (data.relay.active) {
+                    const kb = Math.round((data.relay.bytes_relayed || 0) / 1024);
+                    relayText.innerHTML = `🟢 <strong>RTMP Live:</strong> ${data.relay.chunks_received} packets (${kb} KB relayed to ${data.destination || 'YouTube'})`;
+                    relayBadge.textContent = 'TRANSMITTING';
+                    relayBadge.style.color = '#10b981';
+                } else if (data.relay.error) {
+                    relayText.textContent = 'Relay notice: ' + data.relay.error;
+                    relayBadge.textContent = 'NOTICE';
+                    relayBadge.style.color = '#f59e0b';
+                } else {
+                    relayText.textContent = '📡 RTMP Relay standby: Waiting for reporter video stream packets...';
+                    relayBadge.textContent = 'STANDBY';
+                    relayBadge.style.color = '#94a3b8';
+                }
+            }
+        }
+    }
+
+    function hideActiveBroadcast() {
+        stopPreviewMonitor();
+        currentLiveSessionId = null;
+        activeBroadcastPanel.style.display = 'none';
+        mcrStateIndicator.className = 'mcr-badge mcr-badge-standby';
+        mcrStateText.textContent = 'TRANSMISSION STANDBY';
+        clearInterval(timerInterval);
+    }
+
+    // Poll Pending Requests & Active Session
+    async function refreshPending() {
+        try {
+            const res = await fetch('/api/live/pending-requests/');
+            const data = await res.json();
+            if (!data.success) return;
+
+            // Handle Active Broadcast sync
+            if (data.active_broadcast) {
+                currentLiveSessionId = data.active_broadcast.session_id;
+                showActiveBroadcast(data.active_broadcast);
+            } else if (currentLiveSessionId) {
+                hideActiveBroadcast();
+            }
+
+            // Update Pending Requests List
+            const pendingList = data.pending || data.pending_requests || [];
+            pendingCountBadge.textContent = pendingList.length;
+            if (pendingList.length === 0) {
+                pendingRequestsContainer.innerHTML = `
+                    <div id="noPendingNotice" class="no-requests-box">
+                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.8">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                        <p class="mt-2 font-bold text-slate-700">No Pending Live Requests</p>
+                        <p class="text-xs text-slate-500">When field reporters tap "Request Live Broadcast", their feed alert appears here instantly.</p>
+                    </div>`;
+            } else {
+                let html = '';
+                pendingList.forEach(s => {
+                    const typeBadge = s.broadcast_type === 'recorded' 
+                        ? `<span style="display:inline-block; background:#e0f2fe; color:#0369a1; padding:2px 7px; border-radius:4px; font-size:11px; font-weight:800; border:1px solid #bae6fd; margin-right:6px;">📁 RECORDED VIDEO LIVE</span>` +
+                          (s.video_url ? `<a href="${s.video_url}" target="_blank" style="font-size:11px; color:#38bdf8; text-decoration:underline; margin-right:8px;">▶ Preview Video</a>` : '')
+                        : '';
+                    const channelBadge = s.area_configured
+                        ? `<span style="display:inline-block; background:#dcfce7; color:#15803d; padding:2px 7px; border-radius:4px; font-size:11px; font-weight:700; margin-left:6px;">📺 ${s.target_channel_name}</span>`
+                        : `<span style="display:inline-block; background:#fee2e2; color:#b91c1c; padding:2px 7px; border-radius:4px; font-size:11px; font-weight:700; margin-left:6px;">⚠ Key Not Configured</span>`;
+                    html += `
+                    <div class="request-item" id="requestItem_${s.session_id}">
+                        <div class="request-header-row">
+                            <div class="reporter-avatar-tag">
+                                <div class="avatar-circle">${s.reporter_name.charAt(0)}</div>
+                                <div>
+                                    <div class="rep-name">${s.reporter_name}</div>
+                                    <div class="rep-meta">${s.district} &bull; ${s.reporter_id} ${channelBadge}</div>
+                                </div>
+                            </div>
+                            <span class="time-elapsed">${s.created_at}</span>
+                        </div>
+                        <div class="request-headline">${typeBadge}"${s.headline}"</div>
+                        <div class="request-approval-bar">
+                            <div class="dest-select-wrap">
+                                <label class="dest-label">Stream To:</label>
+                                <select id="destSelect_${s.session_id}" class="dest-select">
+                                    <option value="youtube">YouTube Live</option>
+                                    <option value="facebook">Facebook Live</option>
+                                    <option value="youtube_facebook">YouTube & Facebook</option>
+                                </select>
+                            </div>
+                            <button type="button" class="btn-approve-live" data-session-id="${s.session_id}" onclick="approveLive('${s.session_id}', this)">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                                <span>Approve & Go Live</span>
+                            </button>
+                            <button type="button" class="btn-reject-live" data-session-id="${s.session_id}" onclick="stopBroadcast('${s.session_id}', 'Rejected by Social Media Desk')">✕</button>
+                        </div>
+                    </div>`;
+                });
+                pendingRequestsContainer.innerHTML = html;
+            }
+        } catch (e) {
+            console.warn('Poll error:', e);
+        }
+    }
+
+    // Global Delegated Click Listeners
+    document.addEventListener('click', (e) => {
+        const approveBtn = e.target.closest('.btn-approve-live');
+        if (approveBtn) {
+            approveLive(approveBtn.dataset.sessionId, approveBtn);
+            return;
+        }
+
+        const rejectBtn = e.target.closest('.btn-reject-live');
+        if (rejectBtn) {
+            stopBroadcast(rejectBtn.dataset.sessionId, 'Rejected by Social Media Desk');
+            return;
+        }
+
+        const cueChip = e.target.closest('.btn-cue-chip');
+        if (cueChip) {
+            sendCue(cueChip.dataset.cue);
+            return;
+        }
+    });
+
+    if (btnEmergencyKill) {
+        btnEmergencyKill.addEventListener('click', () => {
+            if (!confirm('🚨 EMERGENCY KILL: Terminate live broadcast immediately?')) return;
+            stopBroadcast(currentLiveSessionId, 'Emergency Kill Switch Triggered');
+        });
+    }
+
+    if (btnNormalEnd) {
+        btnNormalEnd.addEventListener('click', () => {
+            if (!confirm('Conclude the on-air broadcast now?')) return;
+            stopBroadcast(currentLiveSessionId, 'Normal Broadcast Completion');
+        });
+    }
+
+    if (btnSendCue) {
+        btnSendCue.addEventListener('click', () => {
+            const cue = customCueInput.value.trim();
+            if (cue) sendCue(cue);
+        });
+    }
+
+    if (customCueInput) {
+        customCueInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const cue = customCueInput.value.trim();
+                if (cue) sendCue(cue);
+            }
+        });
+    }
+
+    if (btnManualRefresh) {
+        btnManualRefresh.addEventListener('click', refreshPending);
+    }
+
+    // Desk-to-Air Real-Time Headline Modifier
+    const mcrHeadlineInput = document.getElementById('mcrHeadlineInput');
+    const btnMcrUpdateHeadline = document.getElementById('btnMcrUpdateHeadline');
+    const mcrHeadlineSuccess = document.getElementById('mcrHeadlineSuccess');
+
+    async function sendMcrHeadlineUpdate() {
+        if (!mcrHeadlineInput || !currentLiveSessionId) return;
+        const newHeadline = mcrHeadlineInput.value.trim();
+        if (!newHeadline) {
+            alert('Headline cannot be empty.');
+            mcrHeadlineInput.focus();
+            return;
+        }
+
+        if (btnMcrUpdateHeadline) btnMcrUpdateHeadline.disabled = true;
+        try {
+            const fd = new FormData();
+            fd.append('session_id', currentLiveSessionId);
+            fd.append('headline', newHeadline);
+            const res = await fetch('/api/live/update-headline/', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': getCsrfToken() },
+                body: fd
+            });
+            const data = await res.json();
+            if (data.success) {
+                if (activeHeadlineText) activeHeadlineText.textContent = newHeadline;
+                if (mcrHeadlineSuccess) {
+                    mcrHeadlineSuccess.style.display = 'inline-block';
+                    setTimeout(() => {
+                        if (mcrHeadlineSuccess) mcrHeadlineSuccess.style.display = 'none';
+                    }, 3000);
+                }
+            } else {
+                alert('Headline update failed: ' + (data.error || 'Unknown error'));
+            }
+        } catch (e) {
+            console.warn('MCR headline push failed:', e);
+            alert('Network error while updating live headline.');
+        } finally {
+            if (btnMcrUpdateHeadline) btnMcrUpdateHeadline.disabled = false;
+        }
+    }
+
+    if (btnMcrUpdateHeadline) {
+        btnMcrUpdateHeadline.addEventListener('click', sendMcrHeadlineUpdate);
+    }
+    if (mcrHeadlineInput) {
+        mcrHeadlineInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                sendMcrHeadlineUpdate();
+            }
+        });
+    }
+
+    // ==========================================
+    // Pre-Recorded Video Broadcast Handlers
+    // ==========================================
+    let currentSourceTab = 'news';
+
+    function toggleRecordedConsole() {
+        const body = document.getElementById('recordedConsoleBody');
+        const text = document.getElementById('recordedToggleText');
+        if (!body) return;
+        if (body.style.display === 'none') {
+            body.style.display = 'block';
+            if (text) text.textContent = '▲ Close Console';
+        } else {
+            body.style.display = 'none';
+            if (text) text.textContent = '▼ Open Console';
+        }
+    }
+
+    function switchSourceTab(type) {
+        currentSourceTab = type;
+        const tabNews = document.getElementById('tabNewsStory');
+        const tabUpload = document.getElementById('tabUploadFile');
+        const secNews = document.getElementById('newsSelectSection');
+        const secUpload = document.getElementById('uploadFileSection');
+
+        if (type === 'news') {
+            if (tabNews) tabNews.classList.add('active');
+            if (tabUpload) tabUpload.classList.remove('active');
+            if (secNews) secNews.style.display = 'block';
+            if (secUpload) secUpload.style.display = 'none';
+        } else {
+            if (tabNews) tabNews.classList.remove('active');
+            if (tabUpload) tabUpload.classList.add('active');
+            if (secNews) secNews.style.display = 'none';
+            if (secUpload) secUpload.style.display = 'block';
+        }
+    }
+
+    function handleNewsStorySelected(select) {
+        const opt = select.options[select.selectedIndex];
+        if (opt && opt.value) {
+            const headlineInput = document.getElementById('recHeadline');
+            const districtInput = document.getElementById('recDistrict');
+            if (headlineInput && opt.dataset.headline) {
+                headlineInput.value = opt.dataset.headline;
+            }
+            if (districtInput && opt.dataset.district) {
+                districtInput.value = opt.dataset.district;
+            }
+        }
+    }
+
+    async function launchRecordedLive() {
+        const btn = document.getElementById('btnLaunchRecorded');
+        const headline = document.getElementById('recHeadline') ? document.getElementById('recHeadline').value.trim() : '';
+        const district = document.getElementById('recDistrict') ? document.getElementById('recDistrict').value.trim() : '';
+        const destination = document.getElementById('recDestination') ? document.getElementById('recDestination').value : 'youtube';
+        const overlayGraphics = (document.getElementById('recOverlayGraphics') && document.getElementById('recOverlayGraphics').checked) ? '1' : '0';
+
+        const formData = new FormData();
+        formData.append('headline', headline);
+        formData.append('district', district);
+        formData.append('destination', destination);
+        formData.append('overlay_graphics', overlayGraphics);
+
+        if (currentSourceTab === 'news') {
+            const newsSelect = document.getElementById('recNewsId');
+            if (!newsSelect || !newsSelect.value) {
+                alert('Please choose a news video story from the list.');
+                return;
+            }
+            formData.append('source_type', 'news_item');
+            formData.append('news_id', newsSelect.value);
+        } else {
+            const fileInput = document.getElementById('recVideoUpload');
+            if (!fileInput || !fileInput.files || !fileInput.files[0]) {
+                alert('Please select an MP4 video file from your computer.');
+                return;
+            }
+            formData.append('source_type', 'file_upload');
+            formData.append('video_file', fileInput.files[0]);
+        }
+
+        const destName = destination === 'youtube' ? 'YouTube Live' : (destination === 'facebook' ? 'Facebook Live' : 'YouTube & Facebook');
+        if (!confirm(`Are you ready to broadcast this recorded video LIVE to ${destName}?`)) {
+            return;
+        }
+
+        if (btn) {
+            btn.disabled = true;
+            btn.dataset.origHtml = btn.innerHTML;
+            btn.innerHTML = `<span>⏳ Initializing Stream Engine...</span>`;
+        }
+
+        try {
+            const res = await fetch('/api/live/broadcast-recorded/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: formData
+            });
+
+            const data = await res.json();
+            if (data.success) {
+                alert(`SUCCESS! 🔴 ${data.message}`);
+                window.location.reload();
+            } else {
+                alert(`Broadcasting Error: ${data.error || 'Failed to start broadcast'}`);
+            }
+        } catch (err) {
+            console.error('Launch error:', err);
+            alert(`Network or Server error: ${err.message}`);
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                if (btn.dataset.origHtml) btn.innerHTML = btn.dataset.origHtml;
+            }
+        }
+    }
+
+    // Expose globally for inline button handlers
+    window.approveLive = approveLive;
+    window.stopBroadcast = stopBroadcast;
+    window.sendCue = sendCue;
+    window.refreshPending = refreshPending;
+    window.toggleRecordedConsole = toggleRecordedConsole;
+    window.switchSourceTab = switchSourceTab;
+    window.handleNewsStorySelected = handleNewsStorySelected;
+    window.launchRecordedLive = launchRecordedLive;
+
+    // Init Polling
+    {% if active_broadcast %}
+    startTimer('{{ active_broadcast.started_at|date:"c" }}');
+    {% endif %}
+    setInterval(refreshPending, 2500);
+})();
+</script>
+{% endblock %}
+
