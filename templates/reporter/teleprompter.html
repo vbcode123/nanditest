@@ -556,21 +556,500 @@
     .practice-textarea:focus {
         border-color: #f59e0b;
     }
+
+    /* ==========================================
+       Camera Studio Mode & Recording UI
+       ========================================== */
+    :root {
+        --studio-overlay-alpha: 0.62;
+    }
+
+    .studio-mode-switch {
+        display: inline-flex;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 8px;
+        padding: 3px;
+        gap: 3px;
+    }
+
+    .studio-mode-btn {
+        border: none;
+        background: transparent;
+        color: #94a3b8;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 5px 11px;
+        border-radius: 6px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: all 0.15s ease;
+    }
+
+    .studio-mode-btn.active {
+        background: #0284c7;
+        color: #ffffff;
+        box-shadow: 0 2px 8px rgba(2, 132, 199, 0.45);
+    }
+
+    .studio-device-bar {
+        background: #0b1322;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 8px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        z-index: 19;
+    }
+
+    .prompter-workspace:not(.camera-mode) .studio-device-bar {
+        display: none;
+    }
+
+    .studio-device-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .studio-select {
+        background: #172033;
+        color: #e2e8f0;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 6px;
+        padding: 5px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        max-width: 195px;
+        outline: none;
+        cursor: pointer;
+    }
+
+    .studio-select:focus {
+        border-color: #38bdf8;
+    }
+
+    .mic-meter-box {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 6px;
+        padding: 4px 10px;
+    }
+
+    .mic-meter-track {
+        width: 72px;
+        height: 7px;
+        background: rgba(255, 255, 255, 0.12);
+        border-radius: 9999px;
+        overflow: hidden;
+    }
+
+    .mic-meter-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #22c55e 0%, #eab308 75%, #ef4444 100%);
+        border-radius: 9999px;
+        transition: width 0.06s linear;
+    }
+
+    .mic-meter-label {
+        font-size: 11px;
+        font-weight: 700;
+        color: #94a3b8;
+        min-width: 58px;
+    }
+
+    .prompter-stage-container {
+        flex: 1;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        background: #020617;
+    }
+
+    .studio-camera-video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        z-index: 1;
+        background: #020617;
+        display: none;
+        transform: translateZ(0);
+        will-change: transform;
+    }
+
+    .prompter-workspace.camera-mode .studio-camera-video {
+        display: block;
+    }
+
+    .studio-camera-video.preview-mirrored {
+        transform: scaleX(-1) translateZ(0);
+    }
+
+    /* Translucent top-center prompt window aligned near camera lens in Camera Studio Mode (no blur for 30fps zero-lag video) */
+    .prompter-workspace.camera-mode .prompter-screen-stage {
+        flex: none;
+        z-index: 6;
+        width: min(860px, calc(100% - 28px));
+        height: 44%;
+        min-height: 175px;
+        max-height: 310px;
+        margin: 12px auto 0 auto;
+        border-radius: 14px;
+        background: rgba(2, 6, 23, var(--studio-overlay-alpha));
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+        contain: layout paint;
+    }
+
+    .prompter-workspace.camera-mode.script-hidden .prompter-screen-stage,
+    .prompter-workspace.camera-mode.script-hidden .prompter-eyeline-guide {
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .prompter-workspace.camera-mode .prompter-content-wrapper {
+        padding-top: 44px;
+        padding-bottom: 190px;
+        padding-left: 118px;
+        padding-right: 118px;
+        min-height: 100%;
+    }
+
+    .prompter-workspace.camera-mode .prompter-text-body {
+        color: #ffffff;
+        text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+    }
+
+    .prompter-workspace.camera-mode .prompter-eyeline-guide {
+        top: 46px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(860px, calc(100% - 28px));
+        height: 52px;
+        z-index: 8;
+        padding: 0 10px;
+    }
+
+    .prompter-workspace.camera-mode .prompter-eyeline-pointer {
+        font-size: 14px;
+        gap: 4px;
+    }
+
+    .prompter-workspace.camera-mode .prompter-eyeline-tag {
+        font-size: 9px;
+        padding: 2px 6px;
+        letter-spacing: 0.6px;
+    }
+
+    .prompter-workspace.camera-mode .prompter-standby-view {
+        padding: 20px 14px;
+        max-width: 680px;
+    }
+
+    .prompter-workspace.camera-mode .prompter-standby-icon {
+        display: none;
+    }
+
+    .prompter-workspace.camera-mode .prompter-standby-title {
+        font-size: 16px;
+        margin-bottom: 4px;
+    }
+
+    .prompter-workspace.camera-mode .prompter-standby-desc {
+        font-size: 12px;
+        margin-bottom: 10px;
+    }
+
+    .prompter-workspace.camera-mode .practice-textarea {
+        padding: 10px 12px;
+        font-size: 14px;
+        margin-bottom: 10px;
+    }
+
+    /* Hide Classic-only controls while in Camera Studio Mode, and vice-versa */
+    .prompter-workspace.camera-mode .classic-only-control {
+        display: none !important;
+    }
+
+    .prompter-workspace:not(.camera-mode) .camera-only-control {
+        display: none !important;
+    }
+
+    /* Live Recording Status Badge on Camera Feed */
+    .studio-rec-indicator {
+        position: absolute;
+        bottom: 16px;
+        left: 16px;
+        z-index: 12;
+        display: none;
+        align-items: center;
+        gap: 8px;
+        background: rgba(15, 23, 42, 0.85);
+        border: 1px solid rgba(239, 68, 68, 0.6);
+        color: #ffffff;
+        padding: 7px 14px;
+        border-radius: 9999px;
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 0.5px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .studio-rec-indicator.active {
+        display: inline-flex;
+    }
+
+    .studio-rec-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #ef4444;
+        animation: prompterPulse 1s infinite ease-in-out;
+    }
+
+    .studio-rec-indicator.is-paused .studio-rec-dot {
+        background: #f59e0b;
+        animation: none;
+    }
+
+    /* Camera Start / Permission Overlay */
+    .studio-permission-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 14;
+        background: rgba(2, 6, 23, 0.88);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+
+    .studio-permission-overlay.visible {
+        display: flex;
+    }
+
+    .studio-permission-card {
+        background: #0f172a;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 14px;
+        padding: 26px 28px;
+        max-width: 440px;
+        width: 100%;
+        text-align: center;
+        color: #e2e8f0;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+    }
+
+    /* 3-2-1 Countdown Overlay */
+    .studio-countdown-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 16;
+        background: rgba(2, 6, 23, 0.72);
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+    }
+
+    .studio-countdown-overlay.visible {
+        display: flex;
+    }
+
+    .studio-countdown-num {
+        font-size: 96px;
+        font-weight: 900;
+        line-height: 1;
+        color: #facc15;
+        text-shadow: 0 0 36px rgba(250, 204, 21, 0.65);
+    }
+
+    .btn-prompter-rec {
+        background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+        border: 1px solid #f87171;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 800;
+        padding: 10px 20px;
+        border-radius: 9999px;
+        box-shadow: 0 4px 16px rgba(239, 68, 68, 0.45);
+    }
+
+    .btn-prompter-rec:hover {
+        background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+        transform: translateY(-1px);
+    }
+
+    .btn-prompter-stop {
+        background: #1e293b;
+        border: 1px solid #ef4444;
+        color: #fecaca;
+        font-size: 14px;
+        font-weight: 800;
+        padding: 10px 18px;
+        border-radius: 9999px;
+    }
+
+    .btn-prompter-stop:hover {
+        background: #7f1d1d;
+        color: #ffffff;
+    }
+
+    /* Review & Submit Modal */
+    .review-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 6, 23, 0.82);
+        backdrop-filter: blur(5px);
+        z-index: 200;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+    }
+
+    .review-modal-backdrop.open {
+        display: flex;
+    }
+
+    .review-modal {
+        background: #0f172a;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 16px;
+        width: 100%;
+        max-width: 920px;
+        max-height: 92vh;
+        overflow-y: auto;
+        color: #f8fafc;
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8);
+    }
+
+    .review-modal-header {
+        padding: 16px 22px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .review-modal-body {
+        padding: 20px 22px;
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        gap: 20px;
+    }
+
+    .review-video-player {
+        width: 100%;
+        border-radius: 10px;
+        background: #000000;
+        max-height: 360px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .review-field-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 700;
+        color: #94a3b8;
+        margin-bottom: 5px;
+    }
+
+    .review-input,
+    .review-select {
+        width: 100%;
+        background: #1e293b;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        color: #f8fafc;
+        border-radius: 8px;
+        padding: 9px 12px;
+        font-size: 13px;
+        outline: none;
+    }
+
+    .review-input:focus,
+    .review-select:focus {
+        border-color: #38bdf8;
+    }
+
+    .upload-progress-wrap {
+        display: none;
+        margin-top: 12px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        padding: 10px 12px;
+    }
+
+    .upload-progress-track {
+        width: 100%;
+        height: 8px;
+        background: rgba(255, 255, 255, 0.12);
+        border-radius: 9999px;
+        overflow: hidden;
+        margin-top: 6px;
+    }
+
+    .upload-progress-bar {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #0284c7, #10b981);
+        transition: width 0.15s ease;
+    }
+
+    @media (max-width: 820px) {
+        .review-modal-body {
+            grid-template-columns: 1fr;
+        }
+        .prompter-workspace.camera-mode .prompter-screen-stage {
+            height: 42%;
+            width: calc(100% - 16px);
+        }
+    }
+
+    @media (max-width: 680px) {
+        .prompter-workspace.camera-mode .prompter-eyeline-tag {
+            display: none;
+        }
+        .prompter-workspace.camera-mode .prompter-content-wrapper {
+            padding-left: 28px;
+            padding-right: 28px;
+        }
+        .prompter-workspace.camera-mode .prompter-eyeline-guide {
+            width: calc(100% - 16px);
+            padding: 0 6px;
+        }
+    }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="prompter-workspace" id="prompterWorkspace">
+{% csrf_token %}
+<div class="prompter-workspace camera-mode" id="prompterWorkspace">
     <!-- Top Action / Script Meta Bar -->
     <header class="prompter-header-bar">
         <div class="prompter-meta-info">
             <span class="prompter-badge-live">
                 <span class="pulse-dot"></span>
-                LIVE PROMPTER
+                <span id="studioBadgeText">CAMERA STUDIO</span>
             </span>
 
             {% if active_script %}
-                <div class="prompter-script-title" title="{{ active_script.title }}">
+                <div class="prompter-script-title" id="activeScriptTitleDisplay" title="{{ active_script.title }}">
                     {{ active_script.title }}
                 </div>
                 <div class="prompter-sender-tag">
@@ -583,16 +1062,25 @@
                     {% endif %}
                 </div>
             {% else %}
-                <div class="prompter-script-title">
-                    Standby Practice Studio
+                <div class="prompter-script-title" id="activeScriptTitleDisplay">
+                    Reporter Camera Studio
                 </div>
                 <div class="prompter-sender-tag">
-                    Waiting for scripts dispatched from Editorial Desk
+                    Record news PTC / byte with lens-aligned script
                 </div>
             {% endif %}
         </div>
 
-        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <div class="studio-mode-switch" role="group" aria-label="Studio Mode">
+                <button type="button" class="studio-mode-btn active" id="modeCameraBtn" onclick="setStudioMode('camera')">
+                    📹 Camera Studio
+                </button>
+                <button type="button" class="studio-mode-btn" id="modeClassicBtn" onclick="setStudioMode('classic')">
+                    📜 Text / Glass Rig
+                </button>
+            </div>
+
             <div class="prompter-stats">
                 <div class="prompter-stat-item">
                     <span>Words:</span>
@@ -621,53 +1109,147 @@
         </div>
     </header>
 
-    <!-- Prompter Eye-Line Guide Indicator Overlay -->
-    <div class="prompter-eyeline-guide" id="eyelineGuide">
-        <div class="prompter-eyeline-pointer">
-            <span>►</span>
-            <span class="prompter-eyeline-tag">READING LINE</span>
+    <!-- Camera & Mic Controls Bar (Camera Studio Mode only) -->
+    <div class="studio-device-bar" id="studioDeviceBar">
+        <div class="studio-device-group">
+            <select id="cameraSelect" class="studio-select" onchange="switchSelectedDevices()" title="Select Camera">
+                <option value="">Camera: Default</option>
+            </select>
+            <select id="micSelect" class="studio-select" onchange="switchSelectedDevices()" title="Select Microphone">
+                <option value="">Mic: Default</option>
+            </select>
+            <button type="button" class="btn-prompter" style="padding: 5px 10px; font-size: 12px;" onclick="flipCameraFacing()" title="Switch Front / Back Camera">
+                🔄 Flip Camera
+            </button>
+            <button type="button" class="btn-prompter active" id="btnPreviewMirror" style="padding: 5px 10px; font-size: 12px;" onclick="togglePreviewMirror()" title="Mirror Selfie Preview Only (Saved video stays straight)">
+                🪞 Selfie Preview
+            </button>
         </div>
-        <div class="prompter-eyeline-pointer">
-            <span class="prompter-eyeline-tag">EYE LEVEL</span>
-            <span>◄</span>
+
+        <div class="studio-device-group">
+            <div class="mic-meter-box" title="Live Microphone Audio Level">
+                <span style="font-size: 12px;">🎙️</span>
+                <div class="mic-meter-track">
+                    <div class="mic-meter-fill" id="micMeterFill"></div>
+                </div>
+                <span class="mic-meter-label" id="micMeterLabel">Mic Idle</span>
+            </div>
+
+            <div class="prompter-slider-box" style="padding: 4px 10px;">
+                <span class="prompter-slider-label" style="font-size: 11px;">Box Dark:</span>
+                <input type="range" min="30" max="85" step="5" value="62" class="prompter-range-slider" style="width: 65px;" id="overlayAlphaSlider" oninput="updateOverlayAlpha(this.value)">
+            </div>
+
+            <button type="button" class="btn-prompter" id="btnToggleScriptBox" style="padding: 5px 10px; font-size: 12px;" onclick="toggleScriptVisibility()">
+                👁️ Hide Script
+            </button>
+
+            {% if not active_script %}
+                <button type="button" class="btn-prompter" style="padding: 5px 10px; font-size: 12px;" onclick="openPracticeEditor()">
+                    ✏️ Edit Script
+                </button>
+            {% endif %}
         </div>
     </div>
 
-    <!-- Prompter Screen Scroll Stage -->
-    <main class="prompter-screen-stage" id="prompterStage">
-        <div class="prompter-content-wrapper" id="contentWrapper">
-            {% if active_script %}
-                <div class="prompter-text-body" id="prompterText">{{ active_script.script_text }}</div>
-            {% else %}
-                <div id="standbyPlaceholder" class="prompter-standby-view">
-                    <div class="prompter-standby-icon">
-                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-                            <line x1="8" y1="21" x2="16" y2="21"></line>
-                            <line x1="12" y1="17" x2="12" y2="21"></line>
-                            <line x1="6" y1="8" x2="18" y2="8"></line>
-                        </svg>
+    <!-- Stage Container: Camera Background + Top Reading Box + Overlays -->
+    <div class="prompter-stage-container" id="stageContainer">
+        <!-- Live Camera Feed (Never records teleprompter text!) -->
+        <video id="cameraPreview" class="studio-camera-video preview-mirrored" autoplay playsinline muted></video>
+
+        <!-- Prompter Eye-Line Guide Indicator Overlay -->
+        <div class="prompter-eyeline-guide" id="eyelineGuide">
+            <div class="prompter-eyeline-pointer">
+                <span>►</span>
+                <span class="prompter-eyeline-tag">READING LINE</span>
+            </div>
+            <div class="prompter-eyeline-pointer">
+                <span class="prompter-eyeline-tag">EYE LEVEL</span>
+                <span>◄</span>
+            </div>
+        </div>
+
+        <!-- Prompter Screen Scroll Stage (Top translucent lens-aligned box in Camera Mode, full screen in Classic Mode) -->
+        <main class="prompter-screen-stage" id="prompterStage">
+            <div class="prompter-content-wrapper" id="contentWrapper">
+                {% if active_script %}
+                    <div class="prompter-text-body" id="prompterText">{{ active_script.script_text }}</div>
+                {% else %}
+                    <div id="standbyPlaceholder" class="prompter-standby-view">
+                        <div class="prompter-standby-icon">
+                            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                                <line x1="8" y1="21" x2="16" y2="21"></line>
+                                <line x1="12" y1="17" x2="12" y2="21"></line>
+                                <line x1="6" y1="8" x2="18" y2="8"></line>
+                            </svg>
+                        </div>
+                        <h3 class="prompter-standby-title">Teleprompter Ready (Optional Practice Script)</h3>
+                        <p class="prompter-standby-desc">
+                            Paste your script below to read while recording, or simply press <strong>Record</strong> directly to record without a script.
+                        </p>
+                        <textarea id="practiceInput" class="practice-textarea" rows="3" placeholder="Type or paste your field report / speech here..."></textarea>
+                        <button type="button" class="btn btn-primary" onclick="loadPracticeText()" style="background: #f59e0b; color: #000; font-weight: 800; border: none; padding: 8px 18px; border-radius: 8px; cursor: pointer; font-size: 13px;">
+                            Load Script into Prompter
+                        </button>
                     </div>
-                    <h3 class="prompter-standby-title">Teleprompter Standby</h3>
-                    <p class="prompter-standby-desc">
-                        No script has been dispatched by the Editorial Desk yet. Whenever Desk dispatches breaking speech cues or news scripts to you, they will appear here automatically.<br>
-                        In the meantime, you can test by typing or pasting any custom text below:
-                    </p>
-                    <textarea id="practiceInput" class="practice-textarea" rows="6" placeholder="Type or paste your field report / speech here to practice teleprompter scrolling..."></textarea>
-                    <button type="button" class="btn btn-primary" onclick="loadPracticeText()" style="background: #f59e0b; color: #000; font-weight: 800; border: none; padding: 10px 24px; border-radius: 8px; cursor: pointer;">
-                        Load into Teleprompter Studio
+                    <div class="prompter-text-body" id="prompterText" style="display: none;"></div>
+                {% endif %}
+            </div>
+        </main>
+
+        <!-- Live REC Timer Pill -->
+        <div class="studio-rec-indicator" id="recIndicator">
+            <span class="studio-rec-dot"></span>
+            <span id="recStatusLabel">REC</span>
+            <span id="recTimerText" style="font-family: monospace;">00:00</span>
+            <span style="font-size: 11px; color: #94a3b8; font-weight: 600;">• Clean Camera Feed</span>
+        </div>
+
+        <!-- Friendly Camera Permission / Error Overlay -->
+        <div class="studio-permission-overlay" id="permissionOverlay">
+            <div class="studio-permission-card">
+                <div style="font-size: 38px; margin-bottom: 10px;">📹</div>
+                <h3 style="font-size: 18px; font-weight: 800; color: #ffffff; margin-bottom: 8px;" id="permTitle">Start Camera Studio</h3>
+                <p style="font-size: 13px; color: #94a3b8; line-height: 1.55; margin-bottom: 18px;" id="permMessage">
+                    Allow Camera &amp; Microphone access so you can see yourself and record clean news takes while reading your script near the lens.
+                </p>
+                <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                    <button type="button" class="btn-prompter btn-prompter-rec" onclick="initCameraStudio()">
+                        🎥 Enable Camera &amp; Mic
+                    </button>
+                    <button type="button" class="btn-prompter" onclick="setStudioMode('classic')">
+                        Use Text-Only Mode
                     </button>
                 </div>
-                <div class="prompter-text-body" id="prompterText" style="display: none;"></div>
-            {% endif %}
+            </div>
         </div>
-    </main>
+
+        <!-- 3-2-1 Countdown Overlay -->
+        <div class="studio-countdown-overlay" id="countdownOverlay">
+            <div style="font-size: 14px; font-weight: 800; letter-spacing: 1.5px; color: #e2e8f0; text-transform: uppercase;">Get Ready — Look at Camera Lens</div>
+            <div class="studio-countdown-num" id="countdownNum">3</div>
+            <button type="button" class="btn-prompter" onclick="cancelCountdown()">Cancel</button>
+        </div>
+    </div>
 
     <!-- Bottom Broadcast Control Bar -->
     <footer class="prompter-control-bar">
-        <!-- Play / Pause & Reset -->
+        <!-- Recording & Scroll Controls -->
         <div class="control-group">
-            <button type="button" class="btn-prompter btn-prompter-play" id="btnPlayPause" onclick="togglePlayPause()" title="Spacebar to Play/Pause">
+            <button type="button" class="btn-prompter btn-prompter-rec camera-only-control" id="btnStartRecord" onclick="startRecordFlow()" title="Start 3-2-1 Countdown & Record Clean Camera Video">
+                <span>● REC 3-2-1</span>
+            </button>
+
+            <button type="button" class="btn-prompter camera-only-control" id="btnPauseRecord" onclick="togglePauseRecording()" style="display: none;" title="Pause / Resume Recording & Scroll">
+                <span id="pauseRecordLabel">⏸ Pause Rec</span>
+            </button>
+
+            <button type="button" class="btn-prompter btn-prompter-stop camera-only-control" id="btnStopRecord" onclick="stopRecordingFlow()" style="display: none;" title="Stop Recording & Preview Take">
+                <span>■ Stop &amp; Review</span>
+            </button>
+
+            <button type="button" class="btn-prompter btn-prompter-play" id="btnPlayPause" onclick="togglePlayPause()" title="Spacebar to Scroll Text Only">
                 <svg id="iconPlay" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                     <polygon points="5 3 19 12 5 21 5 3"></polygon>
                 </svg>
@@ -679,19 +1261,17 @@
                 <kbd style="font-size: 10px; background: rgba(0,0,0,0.3); padding: 1px 5px; border-radius: 4px; margin-left: 4px;">SPACE</kbd>
             </button>
 
-            <button type="button" class="btn-prompter" onclick="resetToTop()" title="Reset to Start (Shortcut: R)">
+            <button type="button" class="btn-prompter" onclick="resetToTop()" title="Reset Script to Start (Shortcut: R)">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
                     <path d="M3 3v5h5"></path>
                 </svg>
                 <span>Reset</span>
-                <kbd style="font-size: 10px; background: rgba(255,255,255,0.1); padding: 1px 4px; border-radius: 4px;">R</kbd>
             </button>
         </div>
 
         <!-- Speed & Font Size Adjustments -->
         <div class="control-group">
-            <!-- Speed Control -->
             <div class="prompter-slider-box">
                 <span class="prompter-slider-label">Speed:</span>
                 <button type="button" class="btn-prompter" style="padding: 2px 7px; font-size: 11px;" onclick="adjustSpeed(-0.5)" title="Slower (Shortcut: ↓)">-</button>
@@ -700,40 +1280,29 @@
                 <span class="prompter-slider-val" id="speedVal">3.5x</span>
             </div>
 
-            <!-- Font Size -->
             <div class="prompter-slider-box">
                 <span class="prompter-slider-label">Font:</span>
                 <button type="button" class="btn-prompter" style="padding: 2px 7px; font-size: 11px;" onclick="adjustFontSize(-4)" title="Smaller">A-</button>
-                <input type="range" min="24" max="76" step="2" value="42" class="prompter-range-slider" id="fontSlider" oninput="updateFontSize(this.value)">
+                <input type="range" min="22" max="76" step="2" value="34" class="prompter-range-slider" id="fontSlider" oninput="updateFontSize(this.value)">
                 <button type="button" class="btn-prompter" style="padding: 2px 7px; font-size: 11px;" onclick="adjustFontSize(4)" title="Larger">A+</button>
-                <span class="prompter-slider-val" id="fontVal">42px</span>
+                <span class="prompter-slider-val" id="fontVal">34px</span>
             </div>
         </div>
 
         <!-- Modes & Toggles -->
         <div class="control-group">
-            <!-- Mirror Mode (for glass beam splitter teleprompter rigs) -->
-            <button type="button" class="btn-prompter" id="btnMirror" onclick="toggleMirrorMode()" title="Horizontal Flip for Glass Teleprompter (Shortcut: M)">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polyline points="15 3 21 3 21 9"></polyline>
-                    <polyline points="9 21 3 21 3 15"></polyline>
-                    <line x1="21" y1="3" x2="14" y2="10"></line>
-                    <line x1="3" y1="21" x2="10" y2="14"></line>
-                </svg>
+            <!-- Mirror Mode (Classic Glass Rig Only) -->
+            <button type="button" class="btn-prompter classic-only-control" id="btnMirror" onclick="toggleMirrorMode()" title="Horizontal Flip for Glass Teleprompter (Shortcut: M)">
                 <span>Mirror</span>
             </button>
 
             <!-- Eyeline Guide Toggle -->
             <button type="button" class="btn-prompter active" id="btnGuide" onclick="toggleEyelineGuide()" title="Toggle Eyeline Reading Bar (Shortcut: G)">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                    <circle cx="12" cy="12" r="3"></circle>
-                </svg>
                 <span>Guide</span>
             </button>
 
-            <!-- Color Theme Selector -->
-            <div class="theme-picker">
+            <!-- Color Theme Selector (Classic Glass Rig Only) -->
+            <div class="theme-picker classic-only-control">
                 <button type="button" class="theme-pill active" id="themeGold" onclick="setTheme('gold')">Studio Gold</button>
                 <button type="button" class="theme-pill" id="themeWhite" onclick="setTheme('white')">High White</button>
                 <button type="button" class="theme-pill" id="themeLight" onclick="setTheme('light')">Light</button>
@@ -741,16 +1310,134 @@
 
             <!-- Fullscreen Toggle -->
             <button type="button" class="btn-prompter" id="btnFullscreen" onclick="toggleFullscreen()" title="Fullscreen Studio Mode (Shortcut: F)">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polyline points="15 3 21 3 21 9"></polyline>
-                    <polyline points="9 21 3 21 3 15"></polyline>
-                    <line x1="21" y1="3" x2="14" y2="10"></line>
-                    <line x1="3" y1="21" x2="10" y2="14"></line>
-                </svg>
                 <span>Fullscreen</span>
             </button>
         </div>
     </footer>
+</div>
+
+<!-- Review, Retake & Submit Recording Modal -->
+<div class="review-modal-backdrop" id="reviewModalBackdrop">
+    <div class="review-modal">
+        <div class="review-modal-header">
+            <div>
+                <h3 style="font-size: 17px; font-weight: 800; color: #ffffff;">🎬 Review Recorded Take</h3>
+                <div style="font-size: 12px; color: #94a3b8; margin-top: 2px;" id="reviewMetaText">Ready for review</div>
+            </div>
+            <button type="button" class="drawer-close-btn" onclick="retakeRecording()" title="Discard & Retake">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+
+        <div class="review-modal-body">
+            <!-- Left: Video Preview & Local Actions -->
+            <div>
+                <video id="reviewVideoPlayer" class="review-video-player" controls playsinline></video>
+                <div style="display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap;">
+                    <button type="button" class="btn-prompter" id="btnRetakeTake" onclick="retakeRecording()" style="flex: 1; justify-content: center;">
+                        🔄 Retake
+                    </button>
+                    <button type="button" class="btn-prompter" id="btnDownloadTake" onclick="downloadRecordedTake()" style="flex: 1; justify-content: center; border-color: rgba(56, 189, 248, 0.45); color: #bae6fd;">
+                        ⬇️ Download Backup
+                    </button>
+                </div>
+                <p style="font-size: 11px; color: #64748b; margin-top: 8px;">
+                    Note: Only clean camera + mic video was recorded — your teleprompter script does not appear in this video.
+                </p>
+            </div>
+
+            <!-- Right: Submit to Newsroom -->
+            <div>
+                <div id="submitFormSection">
+                    <div style="margin-bottom: 12px;">
+                        <label class="review-field-label" for="submitHeadline">Story Headline *</label>
+                        <input type="text" id="submitHeadline" class="review-input" maxlength="300"
+                               value="{% if active_script %}{{ active_script.title|escape }}{% else %}Reporter Studio Report{% endif %}">
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+                        <div>
+                            <label class="review-field-label" for="submitNewsType">News Format</label>
+                            <select id="submitNewsType" class="review-select">
+                                {% for val, label in news_type_choices %}
+                                    <option value="{{ val }}" {% if val == 'Byte' %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="review-field-label" for="submitCategory">Category</label>
+                            <select id="submitCategory" class="review-select">
+                                {% for val, label in news_category_choices %}
+                                    <option value="{{ val }}" {% if val == 'General' %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 12px;">
+                        <label class="review-field-label" for="submitLocation">Location / Bureau</label>
+                        <input type="text" id="submitLocation" class="review-input" maxlength="200"
+                               value="{{ reporter.district|default:'Field Studio'|escape }}">
+                    </div>
+
+                    {% if can_attach_linked_news %}
+                    <div style="margin-bottom: 14px; background: rgba(2, 132, 199, 0.1); border: 1px solid rgba(56, 189, 248, 0.25); padding: 10px 12px; border-radius: 8px;">
+                        <span class="review-field-label" style="color: #7dd3fc; margin-bottom: 6px;">Save Destination</span>
+                        <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; margin-bottom: 6px;">
+                            <input type="radio" name="saveMode" value="new_story" checked>
+                            <span>Submit as New Story in My News</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer;">
+                            <input type="radio" name="saveMode" value="attach_story">
+                            <span>Attach to Linked Story: "{{ active_script.news.headline|truncatechars:28 }}"</span>
+                        </label>
+                    </div>
+                    {% else %}
+                    <input type="hidden" id="saveModeHidden" value="new_story">
+                    {% endif %}
+
+                    <button type="button" class="btn-prompter btn-prompter-play" id="btnSubmitNewsroom" onclick="uploadRecordedTake()" style="width: 100%; justify-content: center;">
+                        📤 Submit Video to Newsroom
+                    </button>
+
+                    <div class="upload-progress-wrap" id="uploadProgressWrap">
+                        <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700;">
+                            <span id="uploadProgressText">Uploading to Nandi Live Newsroom...</span>
+                            <span id="uploadProgressPct">0%</span>
+                        </div>
+                        <div class="upload-progress-track">
+                            <div class="upload-progress-bar" id="uploadProgressBar"></div>
+                        </div>
+                    </div>
+
+                    <div id="submitErrorBox" style="display: none; margin-top: 10px; padding: 9px 12px; border-radius: 8px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #fecaca; font-size: 12px;"></div>
+                </div>
+
+                <!-- Upload Success State -->
+                <div id="submitSuccessSection" style="display: none; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 12px; padding: 18px;">
+                    <div style="font-size: 28px; margin-bottom: 6px;">✅</div>
+                    <h4 style="font-size: 16px; font-weight: 800; color: #a7f3d0; margin-bottom: 6px;">Submitted to Newsroom!</h4>
+                    <p style="font-size: 13px; color: #d1fae5; line-height: 1.5; margin-bottom: 14px;" id="submitSuccessMessage">
+                        Your recorded take is now visible in your Reporter News account and sent to Desk.
+                    </p>
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        <a id="openSavedStoryLink" href="{% url 'news_list' %}" class="btn-prompter btn-prompter-play" style="justify-content: center; text-decoration: none;">
+                            View Saved Story
+                        </a>
+                        <a href="{% url 'news_list' %}" class="btn-prompter" style="justify-content: center; text-decoration: none;">
+                            Go to My News List
+                        </a>
+                        <button type="button" class="btn-prompter" onclick="retakeRecording()" style="justify-content: center;">
+                            🎬 Record Another Take
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
 <!-- Dispatched Scripts History Drawer -->
@@ -807,17 +1494,44 @@
 
 <!-- Inline script directly in content block to ensure 100% execution regardless of base template blocks -->
 <script>
-    // State management for broadcast teleprompter
+    const SAVE_RECORDING_URL = "{% url 'reporter_teleprompter_save_recording' %}";
+    const ACTIVE_SCRIPT_ID = "{% if active_script %}{{ active_script.pk }}{% endif %}";
+    const HAS_DESK_SCRIPT = {% if active_script %}true{% else %}false{% endif %};
+
+    // State management for broadcast teleprompter & camera studio
     const prompterState = {
+        mode: 'camera', // 'camera' | 'classic'
         isPlaying: false,
         speed: 3.5,
-        fontSize: 42,
+        fontSize: 34,
         isMirror: false,
+        previewMirrored: true,
+        scriptHidden: false,
         guideVisible: true,
         theme: 'gold',
         lastTimestamp: null,
         scrollAccumulator: 0,
         animId: null
+    };
+
+    const studioState = {
+        stream: null,
+        facingMode: 'user',
+        audioContext: null,
+        analyser: null,
+        meterRafId: null,
+        mediaRecorder: null,
+        recordedChunks: [],
+        recordedBlob: null,
+        recordedMime: 'video/webm',
+        previewObjectUrl: null,
+        isRecording: false,
+        isPaused: false,
+        countdownTimer: null,
+        recTimerInterval: null,
+        recStartTime: 0,
+        recAccumulatedMs: 0,
+        lastDurationSec: 0
     };
 
     const stage = document.getElementById('prompterStage');
@@ -835,13 +1549,599 @@
     const btnGuide = document.getElementById('btnGuide');
     const eyelineGuide = document.getElementById('eyelineGuide');
     const prompterWorkspace = document.getElementById('prompterWorkspace');
+    const cameraPreview = document.getElementById('cameraPreview');
+    const permissionOverlay = document.getElementById('permissionOverlay');
+    const countdownOverlay = document.getElementById('countdownOverlay');
 
-    // Recalculate word count and speech duration (~130 words per minute speaking rate)
+    function getCsrfToken() {
+        const input = document.querySelector('input[name="csrfmiddlewaretoken"]');
+        if (input && input.value) return input.value;
+        const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : '';
+    }
+
+    function formatClock(totalSeconds) {
+        const s = Math.max(0, Math.floor(totalSeconds));
+        const mins = String(Math.floor(s / 60)).padStart(2, '0');
+        const secs = String(s % 60).padStart(2, '0');
+        return `${mins}:${secs}`;
+    }
+
+    function formatFileSize(bytes) {
+        if (!bytes) return '0 KB';
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    // ==========================================
+    // Camera & Microphone Studio Controls
+    // ==========================================
+    function setStudioMode(mode) {
+        if (studioState.isRecording) {
+            alert('Please stop the active recording before switching modes.');
+            return;
+        }
+        prompterState.mode = mode;
+        const modeCameraBtn = document.getElementById('modeCameraBtn');
+        const modeClassicBtn = document.getElementById('modeClassicBtn');
+        const badgeText = document.getElementById('studioBadgeText');
+
+        if (mode === 'camera') {
+            prompterWorkspace.classList.add('camera-mode');
+            modeCameraBtn.classList.add('active');
+            modeClassicBtn.classList.remove('active');
+            if (badgeText) badgeText.textContent = 'CAMERA STUDIO';
+            // Disable text mirror in camera mode so reporter can read straight text
+            if (prompterState.isMirror) {
+                prompterState.isMirror = false;
+                contentWrapper.classList.remove('mirror-mode');
+                if (btnMirror) btnMirror.classList.remove('active');
+            }
+            if (prompterState.fontSize > 44) updateFontSize(34);
+            initCameraStudio();
+        } else {
+            prompterWorkspace.classList.remove('camera-mode', 'script-hidden');
+            modeClassicBtn.classList.add('active');
+            modeCameraBtn.classList.remove('active');
+            if (badgeText) badgeText.textContent = 'LIVE PROMPTER';
+            permissionOverlay.classList.remove('visible');
+            stopCameraStream();
+        }
+    }
+
+    async function initCameraStudio(explicitVideoId = null, explicitAudioId = null) {
+        if (prompterState.mode !== 'camera') return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showPermissionCard(
+                'Camera Not Supported Here',
+                'Your browser requires HTTPS (or localhost) to access Camera & Mic. You can still use Text-Only Mode.'
+            );
+            return false;
+        }
+
+        stopCameraStream();
+
+        const videoConstraints = explicitVideoId
+            ? { deviceId: { exact: explicitVideoId }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }
+            : { facingMode: { ideal: studioState.facingMode }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
+
+        const audioConstraints = explicitAudioId
+            ? { deviceId: { exact: explicitAudioId }, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+            : { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: videoConstraints,
+                audio: audioConstraints
+            });
+            studioState.stream = stream;
+            cameraPreview.srcObject = stream;
+            permissionOverlay.classList.remove('visible');
+            await cameraPreview.play().catch(() => {});
+            await populateMediaDevices(stream);
+            startMicLevelMeter(stream);
+            return true;
+        } catch (err) {
+            console.warn('Camera studio init failed:', err);
+            let msg = 'Please allow Camera & Microphone permissions in your browser to record video.';
+            if (err && (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError')) {
+                msg = 'No webcam or microphone detected on this device. Connect a camera/mic or use Text-Only Mode.';
+            } else if (err && err.name === 'NotAllowedError') {
+                msg = 'Camera or Mic permission was blocked. Allow access in the browser address bar and click Enable Camera & Mic.';
+            }
+            showPermissionCard('Camera & Mic Required', msg);
+            return false;
+        }
+    }
+
+    function showPermissionCard(title, message) {
+        document.getElementById('permTitle').textContent = title;
+        document.getElementById('permMessage').textContent = message;
+        permissionOverlay.classList.add('visible');
+    }
+
+    async function populateMediaDevices(activeStream) {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+        try {
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            const camSel = document.getElementById('cameraSelect');
+            const micSel = document.getElementById('micSelect');
+
+            const activeVidId = activeStream.getVideoTracks()[0]?.getSettings()?.deviceId || '';
+            const activeAudId = activeStream.getAudioTracks()[0]?.getSettings()?.deviceId || '';
+
+            camSel.innerHTML = '';
+            micSel.innerHTML = '';
+
+            let camIdx = 1;
+            let micIdx = 1;
+            devices.forEach(dev => {
+                if (dev.kind === 'videoinput') {
+                    const opt = document.createElement('option');
+                    opt.value = dev.deviceId;
+                    opt.textContent = dev.label || `Camera ${camIdx++}`;
+                    if (dev.deviceId === activeVidId) opt.selected = true;
+                    camSel.appendChild(opt);
+                } else if (dev.kind === 'audioinput') {
+                    const opt = document.createElement('option');
+                    opt.value = dev.deviceId;
+                    opt.textContent = dev.label || `Microphone ${micIdx++}`;
+                    if (dev.deviceId === activeAudId) opt.selected = true;
+                    micSel.appendChild(opt);
+                }
+            });
+
+            if (!camSel.options.length) camSel.innerHTML = '<option value="">Camera: Default</option>';
+            if (!micSel.options.length) micSel.innerHTML = '<option value="">Mic: Default</option>';
+        } catch (err) {
+            console.warn('Could not list devices:', err);
+        }
+    }
+
+    function switchSelectedDevices() {
+        if (studioState.isRecording) return;
+        const camId = document.getElementById('cameraSelect').value || null;
+        const micId = document.getElementById('micSelect').value || null;
+        initCameraStudio(camId, micId);
+    }
+
+    function flipCameraFacing() {
+        if (studioState.isRecording) return;
+        studioState.facingMode = studioState.facingMode === 'user' ? 'environment' : 'user';
+        // Auto-unmirror back camera preview
+        prompterState.previewMirrored = studioState.facingMode === 'user';
+        cameraPreview.classList.toggle('preview-mirrored', prompterState.previewMirrored);
+        document.getElementById('btnPreviewMirror').classList.toggle('active', prompterState.previewMirrored);
+        initCameraStudio();
+    }
+
+    function togglePreviewMirror() {
+        prompterState.previewMirrored = !prompterState.previewMirrored;
+        cameraPreview.classList.toggle('preview-mirrored', prompterState.previewMirrored);
+        document.getElementById('btnPreviewMirror').classList.toggle('active', prompterState.previewMirrored);
+    }
+
+    function updateOverlayAlpha(val) {
+        const alpha = (parseInt(val, 10) / 100).toFixed(2);
+        document.documentElement.style.setProperty('--studio-overlay-alpha', alpha);
+    }
+
+    function toggleScriptVisibility() {
+        prompterState.scriptHidden = !prompterState.scriptHidden;
+        prompterWorkspace.classList.toggle('script-hidden', prompterState.scriptHidden);
+        document.getElementById('btnToggleScriptBox').textContent = prompterState.scriptHidden ? '👁️ Show Script' : '👁️ Hide Script';
+    }
+
+    function stopCameraStream() {
+        if (studioState.meterRafId) {
+            cancelAnimationFrame(studioState.meterRafId);
+            studioState.meterRafId = null;
+        }
+        if (studioState.audioContext) {
+            try { studioState.audioContext.close(); } catch (e) {}
+            studioState.audioContext = null;
+            studioState.analyser = null;
+        }
+        if (studioState.stream) {
+            studioState.stream.getTracks().forEach(t => t.stop());
+            studioState.stream = null;
+        }
+        cameraPreview.srcObject = null;
+        const fill = document.getElementById('micMeterFill');
+        const lbl = document.getElementById('micMeterLabel');
+        if (fill) fill.style.width = '0%';
+        if (lbl) lbl.textContent = 'Mic Idle';
+    }
+
+    function startMicLevelMeter(stream) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx || !stream.getAudioTracks().length) return;
+        try {
+            const ctx = new AudioCtx();
+            const source = ctx.createMediaStreamSource(stream);
+            const analyser = ctx.createAnalyser();
+            analyser.fftSize = 256;
+            source.connect(analyser);
+            studioState.audioContext = ctx;
+            studioState.analyser = analyser;
+
+            const data = new Uint8Array(analyser.frequencyBinCount);
+            const fill = document.getElementById('micMeterFill');
+            const lbl = document.getElementById('micMeterLabel');
+            let lastMeterAt = 0;
+            let lastMicGood = null;
+
+            function tickMeter(now) {
+                if (!studioState.analyser) return;
+                if (!lastMeterAt || (now - lastMeterAt) >= 90) {
+                    lastMeterAt = now;
+                    analyser.getByteFrequencyData(data);
+                    let sum = 0;
+                    for (let i = 0; i < data.length; i++) sum += data[i];
+                    const avg = sum / data.length;
+                    const pct = Math.min(100, Math.round((avg / 64) * 100));
+                    if (fill) fill.style.width = `${pct}%`;
+                    const isGood = pct > 6;
+                    if (lbl && isGood !== lastMicGood) {
+                        lastMicGood = isGood;
+                        lbl.textContent = isGood ? 'Mic Good' : 'Speak/Test';
+                        lbl.style.color = isGood ? '#4ade80' : '#94a3b8';
+                    }
+                }
+                studioState.meterRafId = requestAnimationFrame(tickMeter);
+            }
+            studioState.meterRafId = requestAnimationFrame(tickMeter);
+        } catch (err) {
+            console.warn('Mic meter unavailable:', err);
+        }
+    }
+
+    // ==========================================
+    // 3-2-1 Countdown & Recording Pipeline
+    // ==========================================
+    async function startRecordFlow() {
+        if (studioState.isRecording || studioState.countdownTimer) return;
+
+        if (!studioState.stream) {
+            const ok = await initCameraStudio();
+            if (!ok) return;
+        }
+
+        // Load practice input automatically if typed before pressing REC
+        const placeholder = document.getElementById('standbyPlaceholder');
+        const practiceInput = document.getElementById('practiceInput');
+        if (placeholder && placeholder.style.display !== 'none' && practiceInput && practiceInput.value.trim()) {
+            loadPracticeText(false);
+        }
+
+        let count = 3;
+        document.getElementById('countdownNum').textContent = count;
+        countdownOverlay.classList.add('visible');
+
+        studioState.countdownTimer = setInterval(() => {
+            count -= 1;
+            if (count > 0) {
+                document.getElementById('countdownNum').textContent = count;
+            } else {
+                clearInterval(studioState.countdownTimer);
+                studioState.countdownTimer = null;
+                countdownOverlay.classList.remove('visible');
+                beginCleanMediaRecording();
+            }
+        }, 900);
+    }
+
+    function cancelCountdown() {
+        if (studioState.countdownTimer) {
+            clearInterval(studioState.countdownTimer);
+            studioState.countdownTimer = null;
+        }
+        countdownOverlay.classList.remove('visible');
+    }
+
+    function pickSupportedMimeType() {
+        if (typeof MediaRecorder === 'undefined') return '';
+        const candidates = [
+            'video/webm;codecs=vp8,opus',
+            'video/webm;codecs=h264,opus',
+            'video/mp4;codecs=h264,aac',
+            'video/webm;codecs=vp9,opus',
+            'video/webm',
+            'video/mp4'
+        ];
+        if (typeof MediaRecorder.isTypeSupported === 'function') {
+            for (const mime of candidates) {
+                if (MediaRecorder.isTypeSupported(mime)) return mime;
+            }
+        }
+        return '';
+    }
+
+    function beginCleanMediaRecording() {
+        if (!studioState.stream || typeof MediaRecorder === 'undefined') {
+            alert('MediaRecorder is not supported in this browser.');
+            return;
+        }
+
+        studioState.recordedChunks = [];
+        studioState.recordedBlob = null;
+        const mime = pickSupportedMimeType();
+        studioState.recordedMime = mime || 'video/webm';
+
+        try {
+            const opts = mime
+                ? { mimeType: mime, videoBitsPerSecond: 2500000, audioBitsPerSecond: 128000 }
+                : { videoBitsPerSecond: 2500000 };
+            studioState.mediaRecorder = new MediaRecorder(studioState.stream, opts);
+        } catch (err) {
+            try {
+                studioState.mediaRecorder = new MediaRecorder(studioState.stream);
+                studioState.recordedMime = studioState.mediaRecorder.mimeType || 'video/webm';
+            } catch (err2) {
+                alert('Unable to start camera recording: ' + err2.message);
+                return;
+            }
+        }
+
+        studioState.mediaRecorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) {
+                studioState.recordedChunks.push(ev.data);
+            }
+        };
+
+        studioState.mediaRecorder.onstop = handleRecordingStopped;
+        studioState.mediaRecorder.start(500);
+
+        studioState.isRecording = true;
+        studioState.isPaused = false;
+        studioState.recAccumulatedMs = 0;
+        studioState.recStartTime = Date.now();
+        updateRecordingUi(true, false);
+
+        // Reset script to top & start auto-scroll together if script text is present
+        if (textBody && textBody.textContent.trim()) {
+            stage.scrollTop = 0;
+            startScroll();
+        }
+    }
+
+    function togglePauseRecording() {
+        if (!studioState.isRecording || !studioState.mediaRecorder) return;
+
+        if (!studioState.isPaused) {
+            if (typeof studioState.mediaRecorder.pause === 'function' && studioState.mediaRecorder.state === 'recording') {
+                studioState.mediaRecorder.pause();
+            }
+            studioState.recAccumulatedMs += Date.now() - studioState.recStartTime;
+            studioState.isPaused = true;
+            stopScroll();
+            updateRecordingUi(true, true);
+        } else {
+            if (typeof studioState.mediaRecorder.resume === 'function' && studioState.mediaRecorder.state === 'paused') {
+                studioState.mediaRecorder.resume();
+            }
+            studioState.recStartTime = Date.now();
+            studioState.isPaused = false;
+            if (textBody && textBody.textContent.trim()) startScroll();
+            updateRecordingUi(true, false);
+        }
+    }
+
+    function stopRecordingFlow() {
+        cancelCountdown();
+        stopScroll();
+        if (!studioState.isRecording || !studioState.mediaRecorder) return;
+
+        if (!studioState.isPaused) {
+            studioState.recAccumulatedMs += Date.now() - studioState.recStartTime;
+        }
+        studioState.lastDurationSec = Math.max(1, Math.round(studioState.recAccumulatedMs / 1000));
+        studioState.isRecording = false;
+        studioState.isPaused = false;
+        updateRecordingUi(false, false);
+
+        if (studioState.mediaRecorder.state !== 'inactive') {
+            studioState.mediaRecorder.stop();
+        } else {
+            handleRecordingStopped();
+        }
+    }
+
+    function updateRecordingUi(isRec, isPaused) {
+        const btnStart = document.getElementById('btnStartRecord');
+        const btnPause = document.getElementById('btnPauseRecord');
+        const btnStop = document.getElementById('btnStopRecord');
+        const recIndicator = document.getElementById('recIndicator');
+        const recStatusLabel = document.getElementById('recStatusLabel');
+        const pauseRecordLabel = document.getElementById('pauseRecordLabel');
+
+        btnStart.style.display = isRec ? 'none' : 'inline-flex';
+        btnPause.style.display = isRec ? 'inline-flex' : 'none';
+        btnStop.style.display = isRec ? 'inline-flex' : 'none';
+
+        recIndicator.classList.toggle('active', isRec);
+        recIndicator.classList.toggle('is-paused', isRec && isPaused);
+        if (recStatusLabel) recStatusLabel.textContent = isPaused ? 'PAUSED' : 'REC';
+        if (pauseRecordLabel) pauseRecordLabel.textContent = isPaused ? '▶ Resume Rec' : '⏸ Pause Rec';
+
+        if (studioState.recTimerInterval) {
+            clearInterval(studioState.recTimerInterval);
+            studioState.recTimerInterval = null;
+        }
+        if (isRec) {
+            const updateTimer = () => {
+                const elapsedMs = studioState.recAccumulatedMs + (studioState.isPaused ? 0 : (Date.now() - studioState.recStartTime));
+                document.getElementById('recTimerText').textContent = formatClock(elapsedMs / 1000);
+            };
+            updateTimer();
+            studioState.recTimerInterval = setInterval(updateTimer, 250);
+        }
+    }
+
+    function handleRecordingStopped() {
+        if (!studioState.recordedChunks.length) {
+            alert('No video data was captured. Please try recording again.');
+            return;
+        }
+        const mime = (studioState.mediaRecorder && studioState.mediaRecorder.mimeType) || studioState.recordedMime || 'video/webm';
+        studioState.recordedMime = mime;
+        studioState.recordedBlob = new Blob(studioState.recordedChunks, { type: mime });
+        openReviewModal();
+    }
+
+    // ==========================================
+    // Review, Retake, Download & Newsroom Upload
+    // ==========================================
+    function openReviewModal() {
+        if (!studioState.recordedBlob) return;
+        if (studioState.previewObjectUrl) {
+            URL.revokeObjectURL(studioState.previewObjectUrl);
+        }
+        studioState.previewObjectUrl = URL.createObjectURL(studioState.recordedBlob);
+
+        const player = document.getElementById('reviewVideoPlayer');
+        player.src = studioState.previewObjectUrl;
+        player.load();
+
+        const extLabel = studioState.recordedMime.includes('mp4') ? 'MP4' : 'WebM';
+        document.getElementById('reviewMetaText').textContent =
+            `Duration: ${formatClock(studioState.lastDurationSec)} • Size: ${formatFileSize(studioState.recordedBlob.size)} • Format: ${extLabel}`;
+
+        document.getElementById('submitFormSection').style.display = 'block';
+        document.getElementById('submitSuccessSection').style.display = 'none';
+        document.getElementById('uploadProgressWrap').style.display = 'none';
+        document.getElementById('submitErrorBox').style.display = 'none';
+        document.getElementById('btnSubmitNewsroom').disabled = false;
+
+        document.getElementById('reviewModalBackdrop').classList.add('open');
+    }
+
+    function retakeRecording() {
+        const player = document.getElementById('reviewVideoPlayer');
+        player.pause();
+        player.removeAttribute('src');
+        player.load();
+
+        if (studioState.previewObjectUrl) {
+            URL.revokeObjectURL(studioState.previewObjectUrl);
+            studioState.previewObjectUrl = null;
+        }
+        studioState.recordedBlob = null;
+        studioState.recordedChunks = [];
+        document.getElementById('reviewModalBackdrop').classList.remove('open');
+        resetToTop();
+    }
+
+    function downloadRecordedTake() {
+        if (!studioState.recordedBlob) return;
+        const ext = studioState.recordedMime.includes('mp4') ? 'mp4' : 'webm';
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        const a = document.createElement('a');
+        a.href = studioState.previewObjectUrl || URL.createObjectURL(studioState.recordedBlob);
+        a.download = `Nandi_Studio_Take_${stamp}.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
+
+    function uploadRecordedTake() {
+        if (!studioState.recordedBlob) return;
+
+        const headlineInput = document.getElementById('submitHeadline');
+        const headline = (headlineInput.value || '').trim();
+        if (!headline) {
+            headlineInput.focus();
+            showSubmitError('Please enter a Story Headline before submitting.');
+            return;
+        }
+
+        const ext = studioState.recordedMime.includes('mp4') ? 'mp4' : 'webm';
+        const fileName = `teleprompter_take_${Date.now()}.${ext}`;
+        const formData = new FormData();
+        formData.append('video_file', studioState.recordedBlob, fileName);
+        formData.append('headline', headline);
+        formData.append('script_text', (textBody && textBody.textContent ? textBody.textContent.trim() : '') || headline);
+        formData.append('news_type', document.getElementById('submitNewsType').value);
+        formData.append('category', document.getElementById('submitCategory').value);
+        formData.append('location', document.getElementById('submitLocation').value.trim());
+        if (ACTIVE_SCRIPT_ID) formData.append('script_id', ACTIVE_SCRIPT_ID);
+
+        const modeRadio = document.querySelector('input[name="saveMode"]:checked');
+        const saveMode = modeRadio ? modeRadio.value : 'new_story';
+        formData.append('save_mode', saveMode);
+
+        const progressWrap = document.getElementById('uploadProgressWrap');
+        const progressBar = document.getElementById('uploadProgressBar');
+        const progressPct = document.getElementById('uploadProgressPct');
+        const progressText = document.getElementById('uploadProgressText');
+        const btnSubmit = document.getElementById('btnSubmitNewsroom');
+
+        document.getElementById('submitErrorBox').style.display = 'none';
+        progressWrap.style.display = 'block';
+        progressBar.style.width = '0%';
+        progressPct.textContent = '0%';
+        progressText.textContent = 'Uploading to Nandi Live Newsroom...';
+        btnSubmit.disabled = true;
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', SAVE_RECORDING_URL, true);
+        xhr.setRequestHeader('X-CSRFToken', getCsrfToken());
+
+        xhr.upload.onprogress = function (e) {
+            if (e.lengthComputable) {
+                const pct = Math.min(99, Math.round((e.loaded / e.total) * 100));
+                progressBar.style.width = `${pct}%`;
+                progressPct.textContent = `${pct}%`;
+            }
+        };
+
+        xhr.onload = function () {
+            btnSubmit.disabled = false;
+            try {
+                const resp = JSON.parse(xhr.responseText || '{}');
+                if (xhr.status >= 200 && xhr.status < 300 && resp.success) {
+                    progressBar.style.width = '100%';
+                    progressPct.textContent = '100%';
+                    document.getElementById('submitFormSection').style.display = 'none';
+                    document.getElementById('submitSuccessSection').style.display = 'block';
+                    document.getElementById('submitSuccessMessage').textContent =
+                        `"${resp.headline}" has been saved in your Reporter News account and forwarded to the Newsroom.`;
+                    if (resp.news_url) {
+                        document.getElementById('openSavedStoryLink').href = resp.news_url;
+                    }
+                } else {
+                    progressWrap.style.display = 'none';
+                    showSubmitError(resp.error || 'Upload failed. Please try again or download a backup.');
+                }
+            } catch (parseErr) {
+                progressWrap.style.display = 'none';
+                showSubmitError('Unexpected server response. Please try again or download a backup.');
+            }
+        };
+
+        xhr.onerror = function () {
+            btnSubmit.disabled = false;
+            progressWrap.style.display = 'none';
+            showSubmitError('Network error while uploading. Use "Download Backup" so you do not lose this take.');
+        };
+
+        xhr.send(formData);
+    }
+
+    function showSubmitError(msg) {
+        const box = document.getElementById('submitErrorBox');
+        box.textContent = msg;
+        box.style.display = 'block';
+    }
+
+    // ==========================================
+    // Teleprompter Scroll & Controls
+    // ==========================================
     function updateMetrics() {
         const textEl = document.getElementById('prompterText');
         const text = textEl ? (textEl.textContent || textEl.innerText || '') : '';
         const words = text.trim() ? text.trim().split(/\s+/).filter(Boolean).length : 0;
-        
+
         const countEl = document.getElementById('statWordCount');
         if (countEl) countEl.textContent = words.toLocaleString();
 
@@ -850,12 +2150,11 @@
         let durationStr = '';
         if (minutes > 0) durationStr += minutes + 'm ';
         durationStr += (seconds || 0) + 's';
-        
+
         const durEl = document.getElementById('statDuration');
         if (durEl) durEl.textContent = durationStr;
     }
 
-    // Animation loop using requestAnimationFrame for continuous smooth scrolling
     function scrollStep(timestamp) {
         if (!prompterState.isPlaying) {
             prompterState.lastTimestamp = null;
@@ -868,11 +2167,9 @@
             return;
         }
 
-        // Clamp delta to avoid big jumps if tab was blurred
         const delta = Math.min(timestamp - prompterState.lastTimestamp, 64);
         prompterState.lastTimestamp = timestamp;
 
-        // Speed formula: speed (1..10) * 22 pixels per second
         const pixelsPerSecond = prompterState.speed * 22;
         const pixelsToScroll = (pixelsPerSecond * delta) / 1000;
         prompterState.scrollAccumulator += pixelsToScroll;
@@ -882,7 +2179,6 @@
             prompterState.scrollAccumulator = 0;
         }
 
-        // Check if finished (at the very bottom of scrollable area)
         const maxScroll = stage.scrollHeight - stage.clientHeight;
         if (maxScroll > 20 && stage.scrollTop >= maxScroll - 4) {
             stopScroll();
@@ -903,16 +2199,14 @@
     function startScroll() {
         if (prompterState.isPlaying) return;
 
-        // If placeholder visible and has practice text, make sure text is loaded
         const placeholder = document.getElementById('standbyPlaceholder');
         if (placeholder && placeholder.style.display !== 'none') {
             const practiceInput = document.getElementById('practiceInput');
             if (practiceInput && practiceInput.value.trim()) {
-                loadPracticeText();
+                loadPracticeText(false);
             }
         }
 
-        // If reached bottom, start from top
         const maxScroll = stage.scrollHeight - stage.clientHeight;
         if (maxScroll > 20 && stage.scrollTop >= maxScroll - 10) {
             stage.scrollTop = 0;
@@ -958,42 +2252,32 @@
     }
 
     function adjustSpeed(delta) {
-        let newSpeed = Math.min(10, Math.max(1, Math.round((prompterState.speed + delta) * 10) / 10));
+        const newSpeed = Math.min(10, Math.max(1, Math.round((prompterState.speed + delta) * 10) / 10));
         updateSpeed(newSpeed);
     }
 
     function updateFontSize(val) {
-        prompterState.fontSize = parseInt(val);
+        prompterState.fontSize = parseInt(val, 10);
         fontSlider.value = val;
         fontVal.textContent = val + 'px';
         document.documentElement.style.setProperty('--prompter-font-size', val + 'px');
     }
 
     function adjustFontSize(delta) {
-        let newSize = Math.min(76, Math.max(24, prompterState.fontSize + delta));
+        const newSize = Math.min(76, Math.max(22, prompterState.fontSize + delta));
         updateFontSize(newSize);
     }
 
     function toggleMirrorMode() {
         prompterState.isMirror = !prompterState.isMirror;
-        if (prompterState.isMirror) {
-            contentWrapper.classList.add('mirror-mode');
-            btnMirror.classList.add('active');
-        } else {
-            contentWrapper.classList.remove('mirror-mode');
-            btnMirror.classList.remove('active');
-        }
+        contentWrapper.classList.toggle('mirror-mode', prompterState.isMirror);
+        if (btnMirror) btnMirror.classList.toggle('active', prompterState.isMirror);
     }
 
     function toggleEyelineGuide() {
         prompterState.guideVisible = !prompterState.guideVisible;
-        if (prompterState.guideVisible) {
-            eyelineGuide.classList.remove('hidden');
-            btnGuide.classList.add('active');
-        } else {
-            eyelineGuide.classList.add('hidden');
-            btnGuide.classList.remove('active');
-        }
+        eyelineGuide.classList.toggle('hidden', !prompterState.guideVisible);
+        btnGuide.classList.toggle('active', prompterState.guideVisible);
     }
 
     function setTheme(theme) {
@@ -1037,13 +2321,11 @@
     }
 
     function toggleScriptsDrawer() {
-        const drawer = document.getElementById('scriptsDrawer');
-        const backdrop = document.getElementById('drawerBackdrop');
-        drawer.classList.toggle('open');
-        backdrop.classList.toggle('open');
+        document.getElementById('scriptsDrawer').classList.toggle('open');
+        document.getElementById('drawerBackdrop').classList.toggle('open');
     }
 
-    function loadPracticeText() {
+    function loadPracticeText(autoStart = true) {
         const input = document.getElementById('practiceInput');
         const text = input ? input.value.trim() : '';
         if (!text) {
@@ -1057,15 +2339,25 @@
         textBody.textContent = text;
         textBody.style.display = 'block';
         updateMetrics();
-        startScroll();
+        if (autoStart) startScroll();
     }
 
-    // Keyboard Shortcuts
-    window.addEventListener('keydown', function(e) {
-        // Ignore if user is currently typing in an input or textarea
-        if (['TEXTAREA', 'INPUT'].includes(e.target.tagName)) {
-            return;
-        }
+    function openPracticeEditor() {
+        const placeholder = document.getElementById('standbyPlaceholder');
+        const input = document.getElementById('practiceInput');
+        if (!placeholder || !input) return;
+        stopScroll();
+        input.value = textBody.textContent || '';
+        textBody.style.display = 'none';
+        placeholder.style.display = 'block';
+        stage.scrollTop = 0;
+        input.focus();
+    }
+
+    // Keyboard Shortcuts (ignored while typing inside modals/inputs)
+    window.addEventListener('keydown', function (e) {
+        if (['TEXTAREA', 'INPUT', 'SELECT'].includes(e.target.tagName)) return;
+        if (document.getElementById('reviewModalBackdrop').classList.contains('open')) return;
 
         if (e.code === 'Space') {
             e.preventDefault();
@@ -1079,7 +2371,7 @@
         } else if (e.key === 'r' || e.key === 'R') {
             e.preventDefault();
             resetToTop();
-        } else if (e.key === 'm' || e.key === 'M') {
+        } else if ((e.key === 'm' || e.key === 'M') && prompterState.mode === 'classic') {
             e.preventDefault();
             toggleMirrorMode();
         } else if (e.key === 'g' || e.key === 'G') {
@@ -1088,19 +2380,30 @@
         } else if (e.key === 'f' || e.key === 'F') {
             e.preventDefault();
             toggleFullscreen();
+        } else if (e.key === 'Escape') {
+            cancelCountdown();
         }
     });
 
-    // Touch / Click on the dark screen background to toggle Play/Pause
-    stage.addEventListener('click', function(e) {
+    stage.addEventListener('click', function (e) {
         if (e.target.id === 'prompterStage' || e.target.id === 'contentWrapper' || e.target.id === 'prompterText') {
             togglePlayPause();
         }
     });
 
-    // Initialize metrics immediately
+    window.addEventListener('beforeunload', stopCameraStream);
+
+    // Initialize studio on load
+    document.documentElement.style.setProperty('--prompter-font-size', '34px');
     updateMetrics();
-    document.addEventListener('DOMContentLoaded', updateMetrics);
-    window.addEventListener('load', updateMetrics);
+    function initOnReady() {
+        updateMetrics();
+        setStudioMode('camera');
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initOnReady);
+    } else {
+        initOnReady();
+    }
 </script>
 {% endblock %}

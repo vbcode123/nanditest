@@ -105,6 +105,7 @@ urlpatterns = [
     path('reporter/live/photo/', views.reporter_live_photo_view, name='reporter_live_photo'),
     path('reporter/profile/', views.reporter_profile_view, name='reporter_profile'),
     path('reporter/teleprompter/', views.reporter_teleprompter_view, name='reporter_teleprompter'),
+    path('reporter/teleprompter/save-recording/', views.reporter_teleprompter_save_recording_view, name='reporter_teleprompter_save_recording'),
     path('reporter/teleprompter/<int:pk>/', views.reporter_teleprompter_view, name='reporter_teleprompter_detail'),
     path('reporter/chat/', views.reporter_chat_desk_view, name='reporter_chat_desk'),
     path('reporter/chat/<int:desk_id>/', views.reporter_chat_desk_view, name='reporter_chat_desk_with_desk'),

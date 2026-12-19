@@ -1,5 +1,6 @@
 from unittest.mock import patch
-from django.test import TestCase, Client
+import tempfile
+from django.test import TestCase, Client, override_settings
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
@@ -9,6 +10,8 @@ from .models import (
     Desk,
     SocialMedia,
     News,
+    NewsMedia,
+    TeleprompterScript,
     LiveStreamSetting,
     AreaStreamSetting,
     LiveBroadcastSession,
@@ -292,3 +295,177 @@ class AreaWiseLiveBroadcastTests(TestCase):
         self.assertTrue(ok, res)
         if os.path.exists(out_path):
             os.remove(out_path)
+
+
+class TeleprompterCameraRecordingTests(TestCase):
+    def setUp(self):
+        self._media_dir = tempfile.TemporaryDirectory()
+        self._override = override_settings(MEDIA_ROOT=self._media_dir.name)
+        self._override.enable()
+
+        self.desk_user = User.objects.create_user('9100000001', password='pass1234')
+        self.desk_profile = Desk.objects.create(
+            user=self.desk_user, name='Desk Chief', phone_number='9100000001', email='desk2@test.com'
+        )
+
+        self.rep1_user = User.objects.create_user('9100000002', password='pass1234')
+        self.rep1 = Reporter.objects.create(
+            user=self.rep1_user,
+            name='Shubhra Khordha',
+            phone_number='9100000002',
+            address='Khordha',
+            district='KHORDHA',
+        )
+
+        self.rep2_user = User.objects.create_user('9100000003', password='pass1234')
+        self.rep2 = Reporter.objects.create(
+            user=self.rep2_user,
+            name='Other Reporter',
+            phone_number='9100000003',
+            address='Puri',
+            district='Puri',
+        )
+
+        self.owned_news = News.objects.create(
+            headline='Initial Ground Report',
+            news_type='Byte',
+            category='Local & Regional',
+            location='Khordha Town',
+            district='KHORDHA',
+            description='Initial script',
+            reporter=self.rep1,
+            author=self.rep1_user,
+            status='Submitted',
+        )
+
+        self.script = TeleprompterScript.objects.create(
+            reporter=self.rep1,
+            desk=self.desk_profile,
+            title='Khordha Breaking PTC',
+            script_text='Hello everyone, live update from Khordha bureau.',
+            news=self.owned_news,
+        )
+
+    def tearDown(self):
+        self._override.disable()
+        self._media_dir.cleanup()
+
+    def test_teleprompter_page_renders_camera_studio_mode(self):
+        c = Client()
+        c.force_login(self.rep1_user)
+        resp = c.get(reverse('reporter_teleprompter'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'CAMERA STUDIO')
+        self.assertContains(resp, reverse('reporter_teleprompter_save_recording'))
+        self.assertTrue(resp.context['can_attach_linked_news'])
+
+    def test_save_recording_requires_reporter_and_valid_video(self):
+        save_url = reverse('reporter_teleprompter_save_recording')
+
+        # Unauthenticated -> 401
+        anon = Client()
+        self.assertEqual(anon.post(save_url).status_code, 401)
+
+        # Desk user -> 403
+        desk_c = Client()
+        desk_c.force_login(self.desk_user)
+        self.assertEqual(desk_c.post(save_url).status_code, 403)
+
+        # Reporter with invalid file extension -> 400
+        rep_c = Client()
+        rep_c.force_login(self.rep1_user)
+        bad_file = SimpleUploadedFile('not_video.txt', b'hello', content_type='text/plain')
+        bad_resp = rep_c.post(save_url, {'video_file': bad_file})
+        self.assertEqual(bad_resp.status_code, 400)
+
+    def test_save_recording_creates_news_and_shows_in_reporter_portal(self):
+        save_url = reverse('reporter_teleprompter_save_recording')
+        rep_c = Client()
+        rep_c.force_login(self.rep1_user)
+
+        video = SimpleUploadedFile('take1.webm', b'fake-webm-video-bytes', content_type='video/webm')
+        resp = rep_c.post(save_url, {
+            'video_file': video,
+            'headline': 'Khordha Evening Bulletin',
+            'script_text': 'Full studio teleprompter take script.',
+            'news_type': 'PKG',
+            'category': 'Breaking News',
+            'location': 'Khordha Chowk',
+            'script_id': str(self.script.pk),
+            'save_mode': 'new_story',
+        })
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertTrue(data['success'])
+        self.assertEqual(data['action'], 'created')
+
+        saved_news = News.objects.get(pk=data['news_id'])
+        self.assertEqual(saved_news.reporter, self.rep1)
+        self.assertEqual(saved_news.author, self.rep1_user)
+        self.assertEqual(saved_news.district, 'KHORDHA')
+        self.assertEqual(saved_news.status, 'Submitted')
+        self.assertTrue(bool(saved_news.media_file.name))
+
+        # Visible in Reporter's own Dashboard and News list, NOT visible in another reporter's News list
+        dash_resp = rep_c.get(reverse('reporter_dashboard'))
+        self.assertContains(dash_resp, 'Khordha Evening Bulletin')
+
+        list_resp = rep_c.get(reverse('news_list'))
+        self.assertContains(list_resp, 'Khordha Evening Bulletin')
+
+        rep2_c = Client()
+        rep2_c.force_login(self.rep2_user)
+        rep2_list = rep2_c.get(reverse('news_list'))
+        self.assertNotContains(rep2_list, 'Khordha Evening Bulletin')
+
+    def test_attach_to_owned_linked_story_and_block_unowned_story(self):
+        save_url = reverse('reporter_teleprompter_save_recording')
+        rep_c = Client()
+        rep_c.force_login(self.rep1_user)
+
+        # First attach populates owned_news.media_file
+        v1 = SimpleUploadedFile('take_a.webm', b'video-a', content_type='video/webm')
+        r1 = rep_c.post(save_url, {
+            'video_file': v1,
+            'script_id': str(self.script.pk),
+            'save_mode': 'attach_story',
+        })
+        self.assertEqual(r1.status_code, 200)
+        self.owned_news.refresh_from_db()
+        self.assertTrue(bool(self.owned_news.media_file.name))
+
+        # Second attach adds an additional NewsMedia item
+        v2 = SimpleUploadedFile('take_b.mp4', b'video-b', content_type='video/mp4')
+        r2 = rep_c.post(save_url, {
+            'video_file': v2,
+            'script_id': str(self.script.pk),
+            'save_mode': 'attach_story',
+        })
+        self.assertEqual(r2.status_code, 200)
+        self.assertEqual(NewsMedia.objects.filter(news=self.owned_news).count(), 1)
+
+        # If linked story belongs to another reporter, attach_story is forbidden (403)
+        other_story = News.objects.create(
+            headline='Other Story',
+            news_type='Byte',
+            category='General',
+            location='Puri',
+            district='Puri',
+            description='Puri desc',
+            reporter=self.rep2,
+            author=self.rep2_user,
+        )
+        other_script = TeleprompterScript.objects.create(
+            reporter=self.rep1,
+            desk=self.desk_profile,
+            title='Cross Script',
+            script_text='Test',
+            news=other_story,
+        )
+        v3 = SimpleUploadedFile('take_c.webm', b'video-c', content_type='video/webm')
+        r3 = rep_c.post(save_url, {
+            'video_file': v3,
+            'script_id': str(other_script.pk),
+            'save_mode': 'attach_story',
+        })
+        self.assertEqual(r3.status_code, 403)

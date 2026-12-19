@@ -2562,13 +2562,14 @@ def reporter_profile_view(request):
     return render(request, 'reporter/profile.html', context)
 
 
+@ensure_csrf_cookie
 @reporter_required
 def reporter_teleprompter_view(request, pk=None):
     """
     Reporter's Personal Broadcast Teleprompter Studio:
     Displays ONLY scripts dispatched by Desk to this specific reporter.
-    Provides auto-scroll, speed controls, play/pause, font sizing,
-    broadcast dark mode, mirror flip mode, and full-screen reading.
+    Provides Camera + Mic Studio Recording, top lens-aligned overlay scrolling,
+    speed controls, play/pause, font sizing, classic mirror rig mode, and Newsroom submit.
     """
     _ensure_teleprompter_table()
     reporter = request.user.reporter_profile
@@ -2588,6 +2589,12 @@ def reporter_teleprompter_view(request, pk=None):
         active_script.save(update_fields=['is_read', 'read_at'])
 
     unread_count = scripts.filter(is_read=False).count()
+    can_attach_linked_news = bool(
+        active_script and active_script.news and (
+            active_script.news.reporter_id == reporter.pk or
+            active_script.news.author_id == request.user.pk
+        )
+    )
 
     context = {
         'active_page': 'reporter_teleprompter',
@@ -2596,8 +2603,123 @@ def reporter_teleprompter_view(request, pk=None):
         'active_script': active_script,
         'unread_prompter_count': unread_count,
         'total_scripts_count': scripts.count(),
+        'news_type_choices': NEWS_TYPE_CHOICES,
+        'news_category_choices': NEWS_CATEGORY_CHOICES,
+        'can_attach_linked_news': can_attach_linked_news,
     }
     return render(request, 'reporter/teleprompter.html', context)
+
+
+def reporter_teleprompter_save_recording_view(request):
+    """
+    Saves a camera-recorded teleprompter video take directly into the Reporter's
+    Newsroom account (either creating a Submitted News story or attaching to an
+    owned linked News story) so it appears in the Reporter portal, Desk, and Visual Editor.
+    """
+    if not request.user.is_authenticated:
+        return JsonResponse({'success': False, 'error': 'Authentication required.'}, status=401)
+    if not is_reporter_user(request.user):
+        return JsonResponse({'success': False, 'error': 'Only logged-in reporters can save recordings.'}, status=403)
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'POST method required.'}, status=405)
+
+    _ensure_teleprompter_table()
+    reporter = request.user.reporter_profile
+    video_file = request.FILES.get('video_file')
+    if not video_file or getattr(video_file, 'size', 0) <= 0:
+        return JsonResponse({'success': False, 'error': 'Recorded video file is required.'}, status=400)
+
+    allowed_exts = {'.webm', '.mp4', '.mov', '.mkv', '.m4v', '.avi'}
+    raw_name = getattr(video_file, 'name', '') or ''
+    _, ext = os.path.splitext(raw_name.lower())
+    if not ext:
+        content_type = (getattr(video_file, 'content_type', '') or '').lower()
+        if 'mp4' in content_type:
+            ext = '.mp4'
+        elif 'webm' in content_type:
+            ext = '.webm'
+        elif 'quicktime' in content_type:
+            ext = '.mov'
+    if ext not in allowed_exts:
+        return JsonResponse({'success': False, 'error': 'Unsupported video format. Please upload WebM or MP4.'}, status=400)
+
+    ts_label = timezone.localtime().strftime('%Y%m%d_%H%M%S')
+    safe_rep_code = slugify(reporter.reporter_id or f"rep-{reporter.pk}") or f"rep-{reporter.pk}"
+    video_file.name = f"teleprompter_{safe_rep_code}_{ts_label}{ext}"
+
+    script = None
+    script_id = (request.POST.get('script_id') or '').strip()
+    if script_id:
+        if not script_id.isdigit():
+            return JsonResponse({'success': False, 'error': 'Invalid script_id.'}, status=400)
+        script = TeleprompterScript.objects.select_related('news').filter(pk=int(script_id), reporter=reporter).first()
+        if not script:
+            return JsonResponse({'success': False, 'error': 'Teleprompter script not found for your account.'}, status=404)
+
+    save_mode = (request.POST.get('save_mode') or 'new_story').strip()
+    headline = (request.POST.get('headline') or '').strip()
+    if not headline:
+        headline = (script.title if script and script.title else '').strip() or f"Teleprompter Report - {reporter.name}"
+
+    script_text = (request.POST.get('script_text') or '').strip()
+    if not script_text:
+        script_text = (script.script_text if script and script.script_text else '').strip() or headline
+
+    location = (request.POST.get('location') or '').strip() or (reporter.district or 'Field Studio')
+
+    valid_types = {choice[0] for choice in NEWS_TYPE_CHOICES}
+    news_type = (request.POST.get('news_type') or 'Byte').strip()
+    if news_type not in valid_types:
+        news_type = 'Byte'
+
+    valid_categories = {choice[0] for choice in NEWS_CATEGORY_CHOICES}
+    category = (request.POST.get('category') or 'General').strip()
+    if category not in valid_categories:
+        category = 'General'
+
+    if save_mode == 'attach_story':
+        linked_news = script.news if script else None
+        if not linked_news or (linked_news.reporter_id != reporter.pk and linked_news.author_id != request.user.pk):
+            return JsonResponse({
+                'success': False,
+                'error': 'You can only attach takes to a linked story belonging to your reporter account.'
+            }, status=403)
+
+        if not linked_news.media_file:
+            linked_news.media_file = video_file
+            linked_news.save(update_fields=['media_file', 'updated_at'])
+        else:
+            NewsMedia.objects.create(
+                news=linked_news,
+                file=video_file,
+                caption=f"Teleprompter Studio Take ({timezone.localtime().strftime('%d %b %H:%M')})"
+            )
+        saved_news = linked_news
+        action_label = 'attached'
+    else:
+        saved_news = News.objects.create(
+            headline=headline[:300],
+            news_type=news_type,
+            category=category,
+            location=location[:200],
+            district=(reporter.district or 'Odisha')[:100],
+            description=script_text,
+            media_file=video_file,
+            reporter=reporter,
+            author=request.user,
+            status='Submitted',
+        )
+        action_label = 'created'
+
+    return JsonResponse({
+        'success': True,
+        'action': action_label,
+        'news_id': saved_news.pk,
+        'headline': saved_news.headline,
+        'news_url': reverse('news_view', args=[saved_news.pk]),
+        'news_list_url': reverse('news_list'),
+        'message': 'Teleprompter video saved to your Newsroom account!'
+    })
 
 
 # ==========================================
