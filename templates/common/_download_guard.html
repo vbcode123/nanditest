@@ -627,7 +627,7 @@
             }
 
             const href = link.getAttribute('href');
-            if (!href || href === '#' || href.startsWith('javascript:')) return;
+            if (!href || href === '#' || href.startsWith('javascript:') || href.toLowerCase().startsWith('blob:')) return;
 
             // Intercept media file downloads
             e.preventDefault();

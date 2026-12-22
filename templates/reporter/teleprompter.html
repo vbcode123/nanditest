@@ -2039,9 +2039,15 @@
         const a = document.createElement('a');
         a.href = studioState.previewObjectUrl || URL.createObjectURL(studioState.recordedBlob);
         a.download = `Nandi_Studio_Take_${stamp}.${ext}`;
+        a.setAttribute('data-guard-bypass', 'true');
+        a.style.display = 'none';
+        window._GUARD_BYPASS_FLAG = true;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
+        setTimeout(() => {
+            window._GUARD_BYPASS_FLAG = false;
+        }, 500);
     }
 
     function uploadRecordedTake() {

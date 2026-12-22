@@ -357,6 +357,8 @@ class TeleprompterCameraRecordingTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'CAMERA STUDIO')
         self.assertContains(resp, reverse('reporter_teleprompter_save_recording'))
+        self.assertContains(resp, 'data-guard-bypass')
+        self.assertContains(resp, "startsWith('blob:')")
         self.assertTrue(resp.context['can_attach_linked_news'])
 
     def test_save_recording_requires_reporter_and_valid_video(self):
